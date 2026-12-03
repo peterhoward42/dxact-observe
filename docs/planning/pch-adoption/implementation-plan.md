@@ -29,23 +29,27 @@ all `Application opened` events as its denominator, so it measures visit
 arrivals rather than attempting to assign a user who may use both routes to one
 route.
 
-Pete has created a new Google Cloud project named `drawexact-observe` under his
-`peterhoward42` account. The `dxact-observe` repository is connected through
-Developer Connect, and a repository push triggers the authoritative build and
-deployment path. The current build fails; diagnosing that failure is deferred
-to the cloud implementation phase.
-
-The configured service is `observe-svc` in `europe-west1`. It allows public
-access, accepts direct internet ingress, and scales down to zero instances. Its
-current endpoint is
+Pete has created the Google Cloud project whose display name is
+`drawexact-observe` and whose project ID is `drawexact-observe-516616`. The
+project contains the Cloud Run service `dxact-observe-git` in `europe-west1`;
+`observe-svc` is not present. The service allows public access and currently
+serves the placeholder image at
 `https://dxact-observe-git-393303007482.europe-west1.run.app`.
 
-The GCP project ID, connected branch, runtime, entry point, bucket, build and
-runtime service accounts, and environment-variable names have not yet been
-captured. Phase 5 must read these from the project rather than infer them from
-the project name or endpoint. It must also confirm that `observe-svc` is the
-service represented by the current endpoint before either value is treated as
-stable configuration. Credentials and secrets remain outside Git.
+Developer Connect feeds a Cloud Build trigger in `europe-west2`, which watches
+the GitHub `main` branch and deploys to that Cloud Run service. Both failed
+builds fetched the old documentation-only `main` revision because the
+application work exists only on unpushed local feature branches. The buildpack
+therefore found no Go files or `go.mod`; this failure says nothing about the
+current Go application.
+
+The trigger's generic buildpack configuration also has no Functions Framework
+target and no step that builds and stages the Svelte application. The
+registration in `function.go` is valid: `init` registers the handler named
+`Observe`, while `FUNCTION_TARGET=Observe` selects it at runtime. Phase 5 must
+replace the incomplete build path and confirm the remaining non-secret
+configuration, including the bucket, build and runtime service accounts, and
+environment-variable names. Credentials and secrets remain outside Git.
 
 Both event ingestion and the event-read API used by Svelte may be public. The
 GCS bucket itself remains private and is accessed only through the service.
@@ -160,31 +164,37 @@ Add a frontend test command and make it part of full repository verification.
 **Exit gate:** frontend model, query, and component tests pass from the shared
 fixtures; `make verify` passes in `dxact-observe`.
 
-### 5. Complete the Google Cloud build and add GCS persistence
+### 5. Complete the Cloud Run build and add GCS persistence
 
-Inspect the new project's effective configuration and capture only non-secret,
-repository-appropriate values. Confirm the project ID, Developer Connect
-repository and branch, build trigger, service identity, runtime, entry point,
-service accounts, and environment-variable names. Confirm whether the current
-endpoint belongs to `observe-svc`.
+Begin by reconciling source and deployment configuration before changing
+application behaviour. Confirm that the intended connected branch will contain
+the current application revision when Pete authorises the Phase 6 push. Replace
+the generic buildpack-only path with a repository-owned build that installs and
+builds the Svelte application, stages its output for `go:embed`, verifies the
+whole Go module, builds the runnable service, and preserves the registered
+Functions Framework target `Observe`.
+
+Inspect the project's remaining effective configuration and capture only
+non-secret, repository-appropriate values. Confirm the Developer Connect
+repository, runtime, build and runtime service accounts, bucket, and
+environment-variable names.
 
 Implement GCS storage behind the same boundary as memory storage. Wire memory
 storage only for tests and explicit local development; production must use GCS.
 Create the bucket and least-privilege runtime access if they do not already
 exist.
 
-Diagnose the currently failing connected build. Make the authoritative
-push-triggered build install and build the Svelte application, stage its output
-for `go:embed`, verify the whole Go module, and deploy the service. Keep the
-same integrated build available locally through Make so cloud and local builds
-do not implement different pipelines.
+Keep the integrated build available locally through Make so cloud and local
+builds do not implement different pipelines. Do not push merely to test build
+discovery; Phase 6 owns the first authorised push and deployment.
 
 Add a repeatable smoke command that can check GET, public event reads,
 OPTIONS, valid POST, invalid POST, and persistence against a supplied base URL.
 
 **Exit gate:** GCS behaviour is covered by deterministic tests without cloud
-credentials; `make test` and `make verify` pass; the connected build
-configuration validates without a push; and the smoke command has a
+credentials; `make test` and `make verify` pass; the repository-owned cloud
+build validates without a push and names the intended connected branch,
+service, region, and Functions Framework target; and the smoke command has a
 non-mutating preflight mode that succeeds.
 
 ### 6. Deploy and verify `dxact-observe` — MANUAL CHECKPOINT

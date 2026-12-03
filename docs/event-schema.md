@@ -39,14 +39,14 @@ matter on ingest; when writing the stored object, put `time` first so a
 single-line object is easy to skim.
 
 ```json
-{"time":"2026-11-24T08:45:12.345Z","type":"Application opened","browser_uuid":"8e6a4c1d-5f29-4e83-9e10-42bd735af0c2","schema_version":1,"params":{"face":"desktop","arrival":"plain"}}
+{"time":"2026-11-24T08:45:12.345Z","type":"Application opened","proxy_user_id":"8e6a4c1d-5f29-4e83-9e10-42bd735af0c2","schema_version":1,"params":{"experience":"editor","arrival":"plain"}}
 ```
 
 | Field | Meaning and rules |
 | --- | --- |
 | `time` | When it happened, UTC. RFC 3339 with a `Z` suffix; fractional seconds allowed. Reject missing `Z` or non-UTC offsets. This payload timestamp is authoritative for reconstructing activity. It is not the GCS object's upload or creation time; network delays and retries can make those differ. |
 | `type` | What happened. Non-empty string. Catalogue names as written (for example `Application opened`). |
-| `browser_uuid` | Persistent pseudonymous browser-installation UUID (see Identifying users). Standard `8-4-4-4-12` hex form. Minted by the sender; ingest only checks form. |
+| `proxy_user_id` | Persistent pseudonymous user identifier (see Identifying users). Represented as a UUID in standard `8-4-4-4-12` hex form. Minted by the sender; ingest only checks form. |
 | `schema_version` | JSON number so historical records can be recognised (see Schema versioning). Only `1` is accepted for now. |
 | `params` | Information particular to that event, as a JSON object (may be `{}`). Individual events can gain fields here without restructuring the envelope. Envelope validation does not inspect keys inside `params`. |
 
@@ -80,21 +80,21 @@ a per-user sequence number can be added later.
   repo may point to that as what it is intending to match, but probably not have
   a more direct coupling than that
 
-# Identifying browsers (browser UUID)
+# Identifying users with a proxy user ID
 
-- We didn't need a browser UUID with the Vercel telemetry because it did that
+- We didn't need a proxy user ID with the Vercel telemetry because it did that
   for us.
-- We will now do that ourselves. The envelope field is `browser_uuid`.
-- Each event carries a persistent pseudonymous browser UUID minted by the
-  sender. This is not a verified personal identity.
+- We will now do that ourselves. The envelope field is `proxy_user_id`.
+- Each event carries a persistent proxy user ID minted by the sender. This is
+  not a verified personal identity.
 	- A unique string that keys one browser/device environment.
 	- Use a UUID (standard `8-4-4-4-12` hex form on the wire).
 	- We don't need this ID to also encapsulate a timestamp but don't care
 	  if it does.
 	- We won't attempt to identify real unique people. DrawExact mints a new
-	  browser UUID on first use in a given browser/device environment and
+	  proxy user ID on first use in a given browser/device environment and
 	  reuses it on subsequent visits, subject to the persistence of local
 	  browser storage (localStorage).
-- The browser UUID identifies a browser installation, not a person across
+- The proxy user ID identifies one browser installation, not a person across
   devices. That is an accepted compromise; recognising the same person across
   devices would need more infrastructure and potentially account identity.

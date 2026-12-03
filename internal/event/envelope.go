@@ -26,7 +26,7 @@ const SchemaVersion = 1
 type Envelope struct {
 	Time          time.Time
 	Type          string
-	BrowserUUID   string
+	ProxyUserID   string
 	SchemaVersion int
 	Params        json.RawMessage
 }
@@ -45,7 +45,7 @@ func Parse(data []byte) (Envelope, error) {
 	var raw struct {
 		Time          *string         `json:"time"`
 		Type          *string         `json:"type"`
-		BrowserUUID   *string         `json:"browser_uuid"`
+		ProxyUserID   *string         `json:"proxy_user_id"`
 		SchemaVersion *int            `json:"schema_version"`
 		Params        json.RawMessage `json:"params"`
 	}
@@ -78,10 +78,10 @@ func Parse(data []byte) (Envelope, error) {
 		return Envelope{}, fmt.Errorf("type must be non-empty")
 	}
 
-	if raw.BrowserUUID == nil {
-		return Envelope{}, fmt.Errorf("browser_uuid is required")
+	if raw.ProxyUserID == nil {
+		return Envelope{}, fmt.Errorf("proxy_user_id is required")
 	}
-	if err := requireBrowserUUID(*raw.BrowserUUID); err != nil {
+	if err := requireProxyUserID(*raw.ProxyUserID); err != nil {
 		return Envelope{}, err
 	}
 
@@ -103,24 +103,24 @@ func Parse(data []byte) (Envelope, error) {
 	return Envelope{
 		Time:          when,
 		Type:          *raw.Type,
-		BrowserUUID:   *raw.BrowserUUID,
+		ProxyUserID:   *raw.ProxyUserID,
 		SchemaVersion: *raw.SchemaVersion,
 		Params:        params,
 	}, nil
 }
 
-// requireBrowserUUID accepts only the standard 8-4-4-4-12 hex form.
+// requireProxyUserID accepts only the standard 8-4-4-4-12 UUID form.
 // google/uuid.Validate also allows braces and urn:uuid: prefixes; those are
 // rejected here so the wire form matches the event schema.
-func requireBrowserUUID(value string) error {
+func requireProxyUserID(value string) error {
 	if len(value) != 36 {
 		return fmt.Errorf(
-			"browser_uuid must be a UUID in 8-4-4-4-12 form",
+			"proxy_user_id must be a UUID in 8-4-4-4-12 form",
 		)
 	}
 	if err := uuid.Validate(value); err != nil {
 		return fmt.Errorf(
-			"browser_uuid must be a UUID in 8-4-4-4-12 form: %w",
+			"proxy_user_id must be a UUID in 8-4-4-4-12 form: %w",
 			err,
 		)
 	}
@@ -129,7 +129,7 @@ func requireBrowserUUID(value string) error {
 
 // parseEventTime accepts an RFC 3339 UTC timestamp with a Z suffix.
 // Fractional seconds are allowed.
-func parseEventTime(value string) (time.Time, error) {	
+func parseEventTime(value string) (time.Time, error) {
 	// RFC3339Nano also accepts numeric timezone offsets, but the event
 	// schema requires timestamps to use the Z suffix.
 	if !strings.HasSuffix(value, "Z") {

@@ -70,11 +70,11 @@ func validPayload() map[string]any {
 	return map[string]any{
 		"time":           "2026-11-24T08:45:12.345Z",
 		"type":           "Application opened",
-		"browser_uuid":   "8e6a4c1d-5f29-4e83-9e10-42bd735af0c2",
+		"proxy_user_id":  "8e6a4c1d-5f29-4e83-9e10-42bd735af0c2",
 		"schema_version": event.SchemaVersion,
 		"params": map[string]any{
-			"face":    "desktop",
-			"arrival": "plain",
+			"experience": "editor",
+			"arrival":    "plain",
 		},
 	}
 }

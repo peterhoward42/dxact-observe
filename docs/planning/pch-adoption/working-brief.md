@@ -34,25 +34,32 @@ specialised in-memory model. Individual queries should operate on that model,
 and the UI should let Pete choose a query and see results that are recognisably
 derived from the stored data.
 
-The first three queries are:
+The first three example queries are:
 
-1. **[Pete to supply example query 1]**
-2. **[Pete to supply example query 2]**
-3. **[Pete to supply example query 3]**
+1. How many visits and unique users were there on each of the last seven days?
+2. How many unique users have there been to date?
+3. What proportion of visitors arrived through a plain URL rather than a deep
+   link, to date?
 
 Fixtures should exercise loading, modelling, querying, and display without
 depending on live traffic.
 
-## Existing Google Cloud project
+## Google Cloud project
 
-A Google Cloud Function project from an earlier incarnation already exists and
-is no longer active. Its configuration is expected to be largely suitable for
-this system. Pete will share the relevant configuration so the plan can reuse
-the project rather than provisioning an unrelated replacement.
+Pete has created a new Google Cloud project named `drawexact-observe` under his
+`peterhoward42` account. The `dxact-observe` repository is connected through
+Developer Connect, and repository pushes are the authoritative build and
+deployment path.
 
-The implementation plan must include a checkpoint for inspecting that
-configuration before cloud work is finalised. Secrets must not be copied into
-the repositories or planning documents.
+The configured service is `observe-svc` in `europe-west1`. It allows public
+access, accepts direct internet ingress, and scales down to zero instances. Its
+current endpoint is
+`https://dxact-observe-git-393303007482.europe-west1.run.app`.
+
+The connected build currently fails. Repairing it can wait until the cloud
+implementation phase, when the build must be made to run the repository's full
+frontend and Go build path. Secrets must not be copied into the repositories or
+planning documents.
 
 ## DrawExact integration
 

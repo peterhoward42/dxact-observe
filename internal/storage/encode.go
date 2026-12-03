@@ -13,19 +13,19 @@ import (
 type storedEnvelope struct {
 	Time          string          `json:"time"`
 	Type          string          `json:"type"`
-	BrowserUUID   string          `json:"browser_uuid"`
+	ProxyUserID   string          `json:"proxy_user_id"`
 	SchemaVersion int             `json:"schema_version"`
 	Params        json.RawMessage `json:"params"`
 }
 
 // EncodeEnvelope re-encodes a validated envelope as compact single-line JSON
-// with time first. 
+// with time first.
 // The caller is responsible for validating the envelope before encoding.
 func EncodeEnvelope(envelope event.Envelope) ([]byte, error) {
 	body, err := json.Marshal(storedEnvelope{
 		Time:          formatEventTime(envelope.Time),
 		Type:          envelope.Type,
-		BrowserUUID:   envelope.BrowserUUID,
+		ProxyUserID:   envelope.ProxyUserID,
 		SchemaVersion: envelope.SchemaVersion,
 		Params:        envelope.Params,
 	})

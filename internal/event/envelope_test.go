@@ -10,7 +10,7 @@ import (
 )
 
 // This file pins Parse against the common envelope rules in event-schema.md:
-// required fields, Z-suffixed UTC time, plain browser UUID form, schema
+// required fields, Z-suffixed UTC time, plain proxy user ID form, schema
 // version 1, and params as a JSON object. Catalogue-specific params are not
 // checked here.
 
@@ -34,11 +34,11 @@ func TestParseAcceptsValidEnvelope(t *testing.T) {
 	if got.Type != payload["type"] {
 		t.Fatalf("Type: got %q, want %q", got.Type, payload["type"])
 	}
-	if got.BrowserUUID != payload["browser_uuid"] {
+	if got.ProxyUserID != payload["proxy_user_id"] {
 		t.Fatalf(
-			"BrowserUUID: got %q, want %q",
-			got.BrowserUUID,
-			payload["browser_uuid"],
+			"ProxyUserID: got %q, want %q",
+			got.ProxyUserID,
+			payload["proxy_user_id"],
 		)
 	}
 	if got.SchemaVersion != event.SchemaVersion {
@@ -121,10 +121,10 @@ func TestParseRejectsInvalidEnvelopes(t *testing.T) {
 			},
 		},
 		{
-			name:        "missing browser_uuid",
-			errContains: "browser_uuid is required",
+			name:        "missing proxy_user_id",
+			errContains: "proxy_user_id is required",
 			mutate: func(p map[string]any) {
-				delete(p, "browser_uuid")
+				delete(p, "proxy_user_id")
 			},
 		},
 		{
@@ -177,26 +177,26 @@ func TestParseRejectsInvalidEnvelopes(t *testing.T) {
 			},
 		},
 		{
-			name:        "browser_uuid with braces",
-			errContains: "browser_uuid must be a UUID in 8-4-4-4-12 form",
+			name:        "proxy_user_id with braces",
+			errContains: "proxy_user_id must be a UUID in 8-4-4-4-12 form",
 			mutate: func(p map[string]any) {
-				p["browser_uuid"] =
+				p["proxy_user_id"] =
 					"{8e6a4c1d-5f29-4e83-9e10-42bd735af0c2}"
 			},
 		},
 		{
-			name:        "browser_uuid with urn prefix",
-			errContains: "browser_uuid must be a UUID in 8-4-4-4-12 form",
+			name:        "proxy_user_id with urn prefix",
+			errContains: "proxy_user_id must be a UUID in 8-4-4-4-12 form",
 			mutate: func(p map[string]any) {
-				p["browser_uuid"] =
+				p["proxy_user_id"] =
 					"urn:uuid:8e6a4c1d-5f29-4e83-9e10-42bd735af0c2"
 			},
 		},
 		{
-			name:        "browser_uuid not a UUID",
-			errContains: "browser_uuid must be a UUID in 8-4-4-4-12 form",
+			name:        "proxy_user_id not a UUID",
+			errContains: "proxy_user_id must be a UUID in 8-4-4-4-12 form",
 			mutate: func(p map[string]any) {
-				p["browser_uuid"] = "not-a-uuid"
+				p["proxy_user_id"] = "not-a-uuid"
 			},
 		},
 		{
@@ -310,13 +310,13 @@ func TestParseRejectsInvalidEnvelopes(t *testing.T) {
 // validPayload returns a new valid envelope map for one test to mutate.
 func validPayload() map[string]any {
 	return map[string]any{
-		"time":          "2026-11-24T08:45:12.345Z",
-		"type":          "Application opened",
-		"browser_uuid":  "8e6a4c1d-5f29-4e83-9e10-42bd735af0c2",
+		"time":           "2026-11-24T08:45:12.345Z",
+		"type":           "Application opened",
+		"proxy_user_id":  "8e6a4c1d-5f29-4e83-9e10-42bd735af0c2",
 		"schema_version": event.SchemaVersion,
 		"params": map[string]any{
-			"face":    "desktop",
-			"arrival": "plain",
+			"experience": "editor",
+			"arrival":    "plain",
 		},
 	}
 }

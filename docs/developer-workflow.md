@@ -27,7 +27,7 @@ process); first Cloud deploy in Phase 3 with GCS
 `static/` only for full verify and deploy (see developer-tooling.md)
 - Keep business logic off HTTP and cloud storage details
 - Analyse via an in-memory model, not by querying raw storage directly:
-list and read stored events, parse them, group by browser UUID, and order by
+list and read stored events, parse them, group by proxy user ID, and order by
 event timestamp for analysis and UI display
 - One GCS object per event; compact single-line JSON of the validated
 envelope including `params` (not the raw POST body); object names
@@ -56,7 +56,7 @@ would answer them. The questions are in
 [product-questions.md](./product-questions.md). Keep names plain. Prefer a few
 generic events with parameters (for example "command executed" plus the command
 name) over dozens of one-off types. Agree the common envelope: UTC time, type,
-browser UUID, schema version, and extra JSON fields
+proxy user ID, schema version, and extra JSON fields
 ([event-schema.md](./event-schema.md)). When DrawExact emits, that
 contract lives in `dxact-draw`.
 
@@ -74,8 +74,8 @@ envelope (including schema version), and saves through a storage interface into
 an in-memory fake. After each successful save, print the validated event to
 stdout as temporary scaffolding so a manual local POST can be inspected in the
 terminal (the in-memory store has no other way to browse contents). The HTTP
-layer stays thin; the save logic does not know about GCS. Browser UUIDs are not
-created here — only checked on the payload. No Google Cloud in this phase —
+layer stays thin; the save logic does not know about GCS. Proxy user IDs are
+not created here — only checked on the payload. No Google Cloud in this phase —
 that waits until Phase 3. This proves the arrangement runs under test (one
 service, both jobs), not analytics and not a choice of architecture. Backend
 package tests stay independent of the frontend build; Make’s full verify stages
@@ -95,8 +95,8 @@ deploy, remove the temporary stdout print from Phase 2 — GCS will hold the
 events for inspection, and the print should not run in production. Implement
 the GCS backend behind the same interface used by the Phase 2 fake. Write one
 object per event under `events/YYYY-MM-DD/<event-uuid>.json` (UTC date from the
-payload timestamp; fresh event UUID for the object name, not the browser UUID).
-Do not put event type or browser UUID in the path.
+payload timestamp; fresh event UUID for the object name, not the proxy user ID).
+Do not put event type or proxy user ID in the path.
 
 **Done when:** the temporary stdout print is gone; the function deploys; GCS
 save works; and tests (plus a small real check) show events survive.
@@ -112,7 +112,7 @@ Phase 1 schema.
 ### 5. In-memory analysis model
 
 Load stored events into a model built for questions, not for cheap storage —
-indexes, maps, or similar as needed. Group by browser UUID and order by event
+indexes, maps, or similar as needed. Group by proxy user ID and order by event
 timestamp. Support older schema versions on the way in; ignore obsolete fields;
 do not rewrite old objects. Test queries with fixture events so this phase does
 not depend on live traffic. May overlap with Phase 4 once Phases 2–3 are solid.

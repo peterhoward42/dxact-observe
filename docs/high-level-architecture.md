@@ -138,7 +138,7 @@ For each POST, the handler:
 - The GCS bucket itself is a project setup detail. Observability objects live
   under a shared object-name prefix (see naming below), not by naming the
   bucket `events`.
-- Do not encode event type or the browser UUID into object names.
+- Do not encode event type or the proxy user ID into object names.
 
 ### Object naming convention
 
@@ -159,7 +159,7 @@ events/2026-11-22/8e6a4c1d-5f29-4e83-9e10-42bd735af0c2.json
   the JSON payload. This makes manual inspection easier and allows listing a
   day's events by prefix if useful later.
 - **`<event-uuid>`** is a fresh UUID for the event, *not* the persistent
-  browser UUID in the payload. It makes the object name unique even when
+  proxy user ID in the payload. It makes the object name unique even when
   multiple events share a timestamp or occur concurrently. Minting this id is
   a storage/naming concern on the ingest side.
 - **`.json`** identifies the payload format.
@@ -202,5 +202,5 @@ be added later.
 - The results of each such query shape / recipe will be displayed by whatever
   layout serves that query well (in the SPA)
 - Analysis loads events into an in-memory model (list and read stored objects,
-  parse them, group by browser UUID, order by event timestamp) for analysis
+  parse them, group by proxy user ID, order by event timestamp) for analysis
   and UI display — see processing-overview-assumptions.md

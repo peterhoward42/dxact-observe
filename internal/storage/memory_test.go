@@ -46,10 +46,10 @@ func TestMemoryStoreSaveStoresEncodedEnvelopeUnderObjectName(t *testing.T) {
 	}
 }
 
-// TestMemoryStoreSaveKeepsDistinctNamesForSameBrowser checks that two saves
-// of the same envelope (same browser_uuid) get different object names when
+// TestMemoryStoreSaveKeepsDistinctNamesForSameProxyUser checks that two saves
+// of the same envelope (same proxy_user_id) get different object names when
 // the event UUIDs differ, so events do not overwrite each other.
-func TestMemoryStoreSaveKeepsDistinctNamesForSameBrowser(t *testing.T) {
+func TestMemoryStoreSaveKeepsDistinctNamesForSameProxyUser(t *testing.T) {
 	t.Parallel()
 
 	id1 := uuid.MustParse("550e8400-e29b-41d4-a716-446655440000")

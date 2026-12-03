@@ -33,7 +33,7 @@ func TestEncodeEnvelopeIsCompactJSONWithTimeFirst(t *testing.T) {
 	var decoded struct {
 		Time          string          `json:"time"`
 		Type          string          `json:"type"`
-		BrowserUUID   string          `json:"browser_uuid"`
+		ProxyUserID   string          `json:"proxy_user_id"`
 		SchemaVersion int             `json:"schema_version"`
 		Params        json.RawMessage `json:"params"`
 	}
@@ -54,11 +54,11 @@ func TestEncodeEnvelopeIsCompactJSONWithTimeFirst(t *testing.T) {
 	if decoded.Type != envelope.Type {
 		t.Fatalf("type: got %q, want %q", decoded.Type, envelope.Type)
 	}
-	if decoded.BrowserUUID != envelope.BrowserUUID {
+	if decoded.ProxyUserID != envelope.ProxyUserID {
 		t.Fatalf(
-			"browser_uuid: got %q, want %q",
-			decoded.BrowserUUID,
-			envelope.BrowserUUID,
+			"proxy_user_id: got %q, want %q",
+			decoded.ProxyUserID,
+			envelope.ProxyUserID,
 		)
 	}
 	if decoded.SchemaVersion != envelope.SchemaVersion {

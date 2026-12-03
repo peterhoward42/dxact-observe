@@ -72,20 +72,22 @@ owning-drawings questions below.
 - How many users who connect Google Drive go on to create their first owned drawing, either by starting a blank drawing or saving a copy of an example? How many choose each route?
 - How often does someone’s first owned drawing come from saving an example they were looking at?
 
-### Help + Videos
+### Help resources
 
 #### Videos
 
-- In what order do different commands’ help videos get opened?
-- For a given command, is the longer guide or the short reminder opened first? *
-- How many times is each command help video opened?
+- In what order do different commands’ video resources get opened?
+- For a given command, is the guide or the reminder video opened first? *
+- How many times is each command video resource opened?
 - Do people open a command’s videos before using that command?
 
-#### Written help
+#### References
 
-- Do people open any command’s written help?
-- For a given command, do people open its help before they’ve used the command, or only after?
-- After someone opens a command’s written help, how often do they then run that command in the same visit?
+- Do people open any command’s reference?
+- For a given command, do they open its reference before they have used the
+  command, or only after?
+- After someone opens a command’s reference, how often do they then run that
+  command in the same visit?
 
 ### Drawing and commands
 
@@ -99,6 +101,15 @@ owning-drawings questions below.
 - How often do people open an existing drawing of their own, versus opening an example — counting both picks from the list or splash, and arrivals on a deep link to an example?
 - How many unsaved changes do people build up before saving?
 - How often do users leave DrawExact with unsaved changes, and how many changes do they leave behind?
+
+### Search
+
+- How often do people open their drawing library?
+- In the Viewer and editor, how often is search available when the library
+  opens, and for what library sizes?
+- When search is available, how often do people start using it?
+- How often does a search lead to opening a drawing?
+- How often are drawings opened from search, Recent, or the unfiltered library?
 
 ### Mobile Users
 
@@ -131,20 +142,21 @@ owning-drawings questions below.
 - How many different browsers visit in a week?
 - Of everything we record, how much is first-visit behaviour, how much is help, and how much is real drawing?
 - Are there commands that rarely get used?
-- Help windows or videos that rarely get opened? (orientation, move-around, command written help, newcomer zoom, command help videos)
-- Commands whose written help get opened a lot?
-- Commands whose help videos get opened a lot?
+- Help resources that rarely get opened? (orientation, move-around, command
+  references, and reminder or guide videos)
+- Commands whose references get opened a lot?
+- Commands whose reminder or guide videos get opened a lot?
 - How long does a typical DrawExact session last, from the first thing we record in that visit to the last?
 
 ## Later
 
-### Help + Videos
+### Help resources
 
 #### Videos
 
 - How often does playback of an opened video reach the end?
 
-#### Written help
+#### References
 
 - Which written command’s Selection Options dropdowns get expanded?
 - After a wrong selection, how often do people expand the selection options, versus dismiss and try again with no help?

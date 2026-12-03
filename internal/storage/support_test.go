@@ -16,11 +16,11 @@ func validEnvelope(t *testing.T) event.Envelope {
 	return event.Envelope{
 		Time:          mustParseTime(t, "2026-11-24T08:45:12.345Z"),
 		Type:          "Application opened",
-		BrowserUUID:   "8e6a4c1d-5f29-4e83-9e10-42bd735af0c2",
+		ProxyUserID:   "8e6a4c1d-5f29-4e83-9e10-42bd735af0c2",
 		SchemaVersion: event.SchemaVersion,
 		Params: mustMarshal(t, map[string]any{
-			"face":    "desktop",
-			"arrival": "plain",
+			"experience": "editor",
+			"arrival":    "plain",
 		}),
 	}
 }

@@ -92,13 +92,13 @@ Every event has a common set of fields, called the **event envelope**. The envel
 | --- | --- |
 | `time` | RFC 3339 timestamp with `Z` indicating UTC. |
 | `type` | Non-empty string. |
-| `browser_uuid` | Well-formed UUID supplied by the browser. |
+| `proxy_user_id` | Well-formed UUID supplied by the browser. |
 | `schema_version` | Must equal `1`. |
 | `params` | Must be a JSON object; an empty object (`{}`) is valid. |
 
 The order of fields in an incoming POST does not matter.
 
-The receiver validates the browser UUID supplied in the payload; it does not generate or replace it.
+The receiver validates the proxy user ID supplied in the payload; it does not generate or replace it.
 
 For Phase 2, validate only the common envelope. Do not yet check whether the parameters for each individual Now event match the requirements in [event-catalogue.md](../event-catalogue.md). In other words, check that `params` is an object, but not whether it contains all the fields expected for a particular event type.
 
@@ -128,7 +128,7 @@ events/2026-11-24/550e8400-e29b-41d4-a716-446655440000.json
 
 The date comes from the UTC `time` in the event payload, not from the time the server receives it.
 
-Generate a fresh event UUID for each object name. This is distinct from `browser_uuid`: the browser UUID identifies a browser, whereas the event UUID distinguishes individual stored events. Multiple events from the same browser must not overwrite one another.
+Generate a fresh event UUID for each object name. This is distinct from `proxy_user_id`: the proxy user ID identifies one browser installation, whereas the event UUID distinguishes individual stored events. Multiple events from the same proxy user must not overwrite one another.
 
 The logic for constructing these names belongs in `internal/storage`.
 

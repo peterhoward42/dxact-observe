@@ -1,7 +1,7 @@
 package app_test
 
 import (
-	"bytes"
+	"context"
 	"errors"
 	"net/http"
 	"net/http/httptest"
@@ -14,14 +14,15 @@ import (
 	"github.com/peterhoward42/dxact-observe/internal/storage"
 )
 
-// This file pins the Phase 2 POST / ingest contract for Application: content
-// type, envelope validation, storage of the re-encoded envelope under the
-// expected object name, the temporary AcceptedEventOut line, and the plan's
-// status codes. Tests drive Application with a memory Store; they do not
-// start the Functions Framework.
+// This file pins the POST / ingest contract for Application: CORS, body
+// limits, content type, envelope and Phase 1 param validation, storage of
+// the re-encoded envelope, and status codes. Tests drive Application with a
+// memory Store; they do not start the Functions Framework.
+
+const testDrawExactOrigin = "https://drawexact.click"
 
 // TestPostAcceptsValidEnvelope checks the happy path end to end: 204, empty
-// body, stored object name and compact JSON, and one AcceptedEventOut line.
+// body, stored object name and compact JSON.
 func TestPostAcceptsValidEnvelope(t *testing.T) {
 	t.Parallel()
 
@@ -30,11 +31,9 @@ func TestPostAcceptsValidEnvelope(t *testing.T) {
 	store := storage.NewMemoryStore(func() (uuid.UUID, error) {
 		return eventID, nil
 	})
-	var accepted bytes.Buffer
 	application := app.NewApplication(app.Dependencies{
-		Store:            store,
-		Frontend:         testFrontend(),
-		AcceptedEventOut: &accepted,
+		Store:    store,
+		Frontend: testFrontend(),
 	})
 	body := mustMarshal(t, validPayload())
 
@@ -52,7 +51,10 @@ func TestPostAcceptsValidEnvelope(t *testing.T) {
 		t.Fatalf("Parse fixture: %v", err)
 	}
 	wantName := storage.BuildObjectName(envelope.Time, eventID)
-	names := store.ObjectNames()
+	names, err := store.ObjectNames(context.Background())
+	if err != nil {
+		t.Fatalf("ObjectNames: %v", err)
+	}
 	if len(names) != 1 || names[0] != wantName {
 		t.Fatalf("ObjectNames: got %v, want [%s]", names, wantName)
 	}
@@ -66,9 +68,6 @@ func TestPostAcceptsValidEnvelope(t *testing.T) {
 	}
 	if string(stored) != string(want) {
 		t.Fatalf("stored body: got %s, want %s", stored, want)
-	}
-	if got := accepted.String(); got != string(want)+"\n" {
-		t.Fatalf("AcceptedEventOut: got %q, want %q", got, string(want)+"\n")
 	}
 }
 
@@ -91,7 +90,11 @@ func TestPostAcceptsJSONContentTypeWithCharset(t *testing.T) {
 	if rec.Code != http.StatusNoContent {
 		t.Fatalf("status: got %d, want %d", rec.Code, http.StatusNoContent)
 	}
-	if got := len(store.ObjectNames()); got != 1 {
+	names, err := store.ObjectNames(context.Background())
+	if err != nil {
+		t.Fatalf("ObjectNames: %v", err)
+	}
+	if got := len(names); got != 1 {
 		t.Fatalf("stored objects: got %d, want 1", got)
 	}
 }
@@ -127,7 +130,11 @@ func TestPostRejectsWrongContentType(t *testing.T) {
 					http.StatusUnsupportedMediaType,
 				)
 			}
-			if got := len(store.ObjectNames()); got != 0 {
+			names, err := store.ObjectNames(context.Background())
+			if err != nil {
+				t.Fatalf("ObjectNames: %v", err)
+			}
+			if got := len(names); got != 0 {
 				t.Fatalf("stored objects: got %d, want 0", got)
 			}
 		})
@@ -174,7 +181,11 @@ func TestPostRejectsInvalidEnvelope(t *testing.T) {
 					http.StatusBadRequest,
 				)
 			}
-			if got := len(store.ObjectNames()); got != 0 {
+			names, err := store.ObjectNames(context.Background())
+			if err != nil {
+				t.Fatalf("ObjectNames: %v", err)
+			}
+			if got := len(names); got != 0 {
 				t.Fatalf("stored objects: got %d, want 0", got)
 			}
 		})
@@ -201,6 +212,198 @@ func TestPostStorageFailureReturnsInternalServerError(t *testing.T) {
 			rec.Code,
 			http.StatusInternalServerError,
 		)
+	}
+}
+
+// TestOptionsPreflightAllowedOrigin checks CORS preflight for an allowed
+// DrawExact origin.
+func TestOptionsPreflightAllowedOrigin(t *testing.T) {
+	t.Parallel()
+
+	application := newTestAppWithOrigins(
+		t,
+		nil,
+		nil,
+		[]string{testDrawExactOrigin},
+	)
+	rec := optionsRoot(t, application, testDrawExactOrigin)
+
+	if rec.Code != http.StatusNoContent {
+		t.Fatalf("status: got %d, want %d", rec.Code, http.StatusNoContent)
+	}
+	if got := rec.Header().Get("Access-Control-Allow-Origin"); got != testDrawExactOrigin {
+		t.Fatalf("Allow-Origin: got %q, want %q", got, testDrawExactOrigin)
+	}
+	if got := rec.Header().Get("Access-Control-Allow-Methods"); got == "" {
+		t.Fatal("Allow-Methods: missing")
+	}
+	if got := rec.Header().Get("Access-Control-Allow-Headers"); got == "" {
+		t.Fatal("Allow-Headers: missing")
+	}
+}
+
+// TestOptionsPreflightRejectsUnknownOrigin checks that preflight does not
+// reflect arbitrary origins.
+func TestOptionsPreflightRejectsUnknownOrigin(t *testing.T) {
+	t.Parallel()
+
+	application := newTestAppWithOrigins(
+		t,
+		nil,
+		nil,
+		[]string{testDrawExactOrigin},
+	)
+	rec := optionsRoot(t, application, "https://evil.example")
+
+	if rec.Code != http.StatusForbidden {
+		t.Fatalf("status: got %d, want %d", rec.Code, http.StatusForbidden)
+	}
+	if got := rec.Header().Get("Access-Control-Allow-Origin"); got != "" {
+		t.Fatalf("Allow-Origin: got %q, want empty", got)
+	}
+}
+
+// TestPostRejectsDisallowedOrigin checks that POST from an unknown origin is
+// forbidden and does not store.
+func TestPostRejectsDisallowedOrigin(t *testing.T) {
+	t.Parallel()
+
+	store := storage.NewMemoryStore(uuid.NewRandom)
+	application := newTestAppWithOrigins(
+		t,
+		store,
+		nil,
+		[]string{testDrawExactOrigin},
+	)
+	body := mustMarshal(t, validPayload())
+
+	rec := postJSONWithOrigin(
+		t,
+		application,
+		"application/json",
+		body,
+		"https://evil.example",
+	)
+
+	if rec.Code != http.StatusForbidden {
+		t.Fatalf("status: got %d, want %d", rec.Code, http.StatusForbidden)
+	}
+	names, err := store.ObjectNames(context.Background())
+	if err != nil {
+		t.Fatalf("ObjectNames: %v", err)
+	}
+	if len(names) != 0 {
+		t.Fatalf("stored objects: got %d, want 0", len(names))
+	}
+}
+
+// TestPostReflectsAllowedOrigin sets Access-Control-Allow-Origin on success.
+func TestPostReflectsAllowedOrigin(t *testing.T) {
+	t.Parallel()
+
+	application := newTestAppWithOrigins(
+		t,
+		nil,
+		nil,
+		[]string{testDrawExactOrigin},
+	)
+	body := mustMarshal(t, validPayload())
+
+	rec := postJSONWithOrigin(
+		t,
+		application,
+		"application/json",
+		body,
+		testDrawExactOrigin,
+	)
+
+	if rec.Code != http.StatusNoContent {
+		t.Fatalf("status: got %d, want %d", rec.Code, http.StatusNoContent)
+	}
+	if got := rec.Header().Get("Access-Control-Allow-Origin"); got != testDrawExactOrigin {
+		t.Fatalf("Allow-Origin: got %q, want %q", got, testDrawExactOrigin)
+	}
+}
+
+// TestPostRejectsOversizedBody checks the ingest request size limit.
+func TestPostRejectsOversizedBody(t *testing.T) {
+	t.Parallel()
+
+	store := storage.NewMemoryStore(uuid.NewRandom)
+	application := newTestApp(t, store, nil)
+	payload := validPayload()
+	payload["proxy_user_id"] = strings.Repeat("a", 20_000)
+	body := mustMarshal(t, payload)
+
+	rec := postJSON(t, application, "application/json", body)
+
+	if rec.Code != http.StatusRequestEntityTooLarge {
+		t.Fatalf(
+			"status: got %d, want %d",
+			rec.Code,
+			http.StatusRequestEntityTooLarge,
+		)
+	}
+	names, err := store.ObjectNames(context.Background())
+	if err != nil {
+		t.Fatalf("ObjectNames: %v", err)
+	}
+	if len(names) != 0 {
+		t.Fatalf("stored objects: got %d, want 0", len(names))
+	}
+}
+
+// TestPostRejectsUnknownEventType checks Phase 1 ingest contract validation.
+func TestPostRejectsUnknownEventType(t *testing.T) {
+	t.Parallel()
+
+	store := storage.NewMemoryStore(uuid.NewRandom)
+	application := newTestApp(t, store, nil)
+	payload := validPayload()
+	payload["type"] = "Visit ended"
+	body := mustMarshal(t, payload)
+
+	rec := postJSON(t, application, "application/json", body)
+
+	if rec.Code != http.StatusBadRequest {
+		t.Fatalf("status: got %d, want %d", rec.Code, http.StatusBadRequest)
+	}
+}
+
+// TestPostRejectsInvalidApplicationOpenedParams checks arrival and experience.
+func TestPostRejectsInvalidApplicationOpenedParams(t *testing.T) {
+	t.Parallel()
+
+	store := storage.NewMemoryStore(uuid.NewRandom)
+	application := newTestApp(t, store, nil)
+	payload := validPayload()
+	params := payload["params"].(map[string]any)
+	params["arrival"] = "link"
+	body := mustMarshal(t, payload)
+
+	rec := postJSON(t, application, "application/json", body)
+
+	if rec.Code != http.StatusBadRequest {
+		t.Fatalf("status: got %d, want %d", rec.Code, http.StatusBadRequest)
+	}
+}
+
+// TestPostAcceptsPhase1FixtureCorpus checks every shared fixture envelope.
+func TestPostAcceptsPhase1FixtureCorpus(t *testing.T) {
+	t.Parallel()
+
+	store := storage.NewMemoryStore(uuid.NewRandom)
+	application := newTestApp(t, store, nil)
+
+	for _, env := range phase1FixtureEvents(t) {
+		body, err := storage.EncodeEnvelope(env)
+		if err != nil {
+			t.Fatalf("EncodeEnvelope: %v", err)
+		}
+		rec := postJSON(t, application, "application/json", body)
+		if rec.Code != http.StatusNoContent {
+			t.Fatalf("status for %s: got %d", env.Type, rec.Code)
+		}
 	}
 }
 

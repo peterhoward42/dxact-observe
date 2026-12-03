@@ -7,7 +7,6 @@ package function
 import (
 	"embed"
 	"io/fs"
-	"os"
 
 	"github.com/GoogleCloudPlatform/functions-framework-go/functions"
 	"github.com/google/uuid"
@@ -31,9 +30,9 @@ func init() {
 	}
 
 	application := app.NewApplication(app.Dependencies{
-		Store:            storage.NewMemoryStore(uuid.NewRandom),
-		Frontend:         frontend,
-		AcceptedEventOut: os.Stdout,
+		Store:         storage.NewMemoryStore(uuid.NewRandom),
+		Frontend:      frontend,
+		IngestOrigins: app.IngestOriginPolicyFromEnv(),
 	})
 
 	functions.HTTP("Observe", application.ServeHTTP)

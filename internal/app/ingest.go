@@ -1,14 +1,15 @@
 package app
 
 import (
-	"fmt"
 	"io"
 	"mime"
 	"net/http"
 
 	"github.com/peterhoward42/dxact-observe/internal/event"
-	"github.com/peterhoward42/dxact-observe/internal/storage"
 )
+
+// maxIngestBodyBytes limits POST / payload size before JSON parsing.
+const maxIngestBodyBytes = 16 * 1024
 
 // handlePost receives one telemetry envelope at POST /.
 func (a *Application) handlePost(w http.ResponseWriter, r *http.Request) {
@@ -16,14 +17,29 @@ func (a *Application) handlePost(w http.ResponseWriter, r *http.Request) {
 		a.methodNotAllowed(w, r)
 		return
 	}
+
+	origin := r.Header.Get("Origin")
+	if origin != "" && !a.deps.IngestOrigins.Allows(origin) {
+		w.WriteHeader(http.StatusForbidden)
+		return
+	}
+	if origin != "" {
+		setIngestCORSHeaders(w, origin)
+	}
+
 	if !isJSONContentType(r.Header.Get("Content-Type")) {
 		w.WriteHeader(http.StatusUnsupportedMediaType)
 		return
 	}
 
-	body, err := io.ReadAll(r.Body)
+	limited := io.LimitReader(r.Body, maxIngestBodyBytes+1)
+	body, err := io.ReadAll(limited)
 	if err != nil {
 		w.WriteHeader(http.StatusBadRequest)
+		return
+	}
+	if len(body) > maxIngestBodyBytes {
+		w.WriteHeader(http.StatusRequestEntityTooLarge)
 		return
 	}
 
@@ -32,19 +48,14 @@ func (a *Application) handlePost(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusBadRequest)
 		return
 	}
+	if err := event.ValidateIngest(envelope); err != nil {
+		w.WriteHeader(http.StatusBadRequest)
+		return
+	}
 
 	if err := a.deps.Store.Save(r.Context(), envelope); err != nil {
 		w.WriteHeader(http.StatusInternalServerError)
 		return
-	}
-
-	// Temporary local scaffolding: print accepted events so a manual POST
-	// against a local run can be inspected in the terminal. Remove before
-	// the first cloud deploy.
-	if a.deps.AcceptedEventOut != nil {
-		if encoded, err := storage.EncodeEnvelope(envelope); err == nil {
-			fmt.Fprintln(a.deps.AcceptedEventOut, string(encoded))
-		}
 	}
 
 	w.WriteHeader(http.StatusNoContent)

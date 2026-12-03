@@ -73,7 +73,7 @@ produced by this plan.
 
 ## Phases
 
-### 0. Add the fail-fast phase runner
+### 0. Add the fail-fast phase runner — DONE
 
 Add `scripts/run_pch_adoption.py` in `dxact-observe`, based on the standard
 multi-session runner. It must preflight the three `observe-pch` branches,
@@ -86,7 +86,7 @@ The runner must tolerate but never modify the known
 **Exit gate:** the script is executable, its `--help` succeeds, and a preflight
 mode verifies the three repositories without starting an implementation agent.
 
-### 1. Freeze the first query and event contract
+### 1. Freeze the first query and event contract — DONE
 
 Freeze the `Application opened` event and its `plain` / `deep_link` arrival
 parameter as the first emitted contract. Record its parameter shape, proxy user
@@ -107,7 +107,7 @@ required wording change in the product implementation scope.
 documented; `make test` passes in `dxact-observe`; and `npm test` passes in
 `dxact-draw`.
 
-### 2. Add storage reads and the public event API
+### 2. Add storage reads and the public event API — DONE
 
 Extend the storage boundary in `dxact-observe` so the application can enumerate
 and read validated event envelopes without knowing whether they come from
@@ -125,7 +125,7 @@ routes with unambiguous method handling.
 failed reads, route separation, and deterministic ordering; `make test` passes
 in `dxact-observe`.
 
-### 3. Complete the ingest HTTP contract
+### 3. Complete the ingest HTTP contract — DONE
 
 Add CORS handling for POST ingestion from the configured DrawExact origins,
 including OPTIONS preflight. Reject unrecognised origins rather than reflecting
@@ -143,7 +143,7 @@ Remove the temporary accepted-event stdout print before cloud deployment.
 bodies, selected event payloads, and the existing status contract; `make test`
 and `make verify` pass in `dxact-observe`.
 
-### 4. Build the Svelte analysis vertical slice
+### 4. Build the Svelte analysis vertical slice — DONE
 
 Replace Hello World with a small analysis application. One loader fetches the
 event dataset and converts it into a specialised in-memory model grouped by

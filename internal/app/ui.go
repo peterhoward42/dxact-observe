@@ -13,6 +13,10 @@ import (
 // return 404; other missing paths serve index.html for SPA client-side routing.
 func (a *Application) serveFrontend(w http.ResponseWriter, r *http.Request) {
 	urlPath := cleanURLPath(r.URL.Path)
+	if strings.HasPrefix(urlPath, "/api/") {
+		http.NotFound(w, r)
+		return
+	}
 
 	if frontendPathExists(a.deps.Frontend, urlPath) {
 		a.fileServer.ServeHTTP(w, r)

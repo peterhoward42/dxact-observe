@@ -1,5 +1,17 @@
 # Event schema
 
+## Consumer role and frozen first slice
+
+**dxact-draw owns the emit contract.** This document describes the envelope
+Observe validates and the wider event design we may grow into. The Phase 1
+frozen slice (`Application opened` with `plain` / `deep_link` arrival) is
+defined in
+[consumed-event-contract.md](./consumed-event-contract.md) and authored in
+`dxact-draw/docs/observe-event-contract.md`. Query semantics and the shared
+fixture corpus are in [first-queries.md](./first-queries.md).
+
+## Broader design direction
+
 - The events currently emitted from dxact-draw provide a conceptual incumbent 
   event schema that points us in roughly the right direction.
 - But this should probably changed according to the following pressures:
@@ -27,8 +39,8 @@
 - The product questions are in [product-questions.md](./product-questions.md).
   The draft event names and parameters are in
   [event-catalogue.md](./event-catalogue.md). They are not final until we say
-  we are willing to implement that list. The emitting contract is owned by
-  dxact-draw (see coupling-to-other-dxact-repos.md).
+  we are willing to implement that list. Only the Phase 1 slice is frozen for
+  implementation; see consumed-event-contract.md.
 
 ## Common event envelope
 
@@ -73,28 +85,19 @@ a per-user sequence number can be added later.
 - Obsolete fields can be ignored during that construction; historical records
   stay as stored.
 
-## Schema coupling
-
-- We will need at some stage to create a new event schema definition in the
-  emitting repo. The design and documentation of the schema to be adopted in this
-  repo may point to that as what it is intending to match, but probably not have
-  a more direct coupling than that
-
 # Identifying users with a proxy user ID
+
+DrawExact mints and persists `proxy_user_id` in the browser. Observe checks UUID
+form only. Lifecycle rules and the storage key live in
+`dxact-draw/docs/observe-event-contract.md`.
 
 - We didn't need a proxy user ID with the Vercel telemetry because it did that
   for us.
-- We will now do that ourselves. The envelope field is `proxy_user_id`.
 - Each event carries a persistent proxy user ID minted by the sender. This is
   not a verified personal identity.
 	- A unique string that keys one browser/device environment.
 	- Use a UUID (standard `8-4-4-4-12` hex form on the wire).
-	- We don't need this ID to also encapsulate a timestamp but don't care
-	  if it does.
-	- We won't attempt to identify real unique people. DrawExact mints a new
-	  proxy user ID on first use in a given browser/device environment and
-	  reuses it on subsequent visits, subject to the persistence of local
-	  browser storage (localStorage).
+	- DrawExact reuses the ID on subsequent visits while browser storage remains.
 - The proxy user ID identifies one browser installation, not a person across
   devices. That is an accepted compromise; recognising the same person across
   devices would need more infrastructure and potentially account identity.

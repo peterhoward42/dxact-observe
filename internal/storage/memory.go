@@ -59,6 +59,19 @@ func (m *MemoryStore) Save(
 	return nil
 }
 
+// ReplaceBody overwrites the bytes for an existing object name.
+// It returns false when the name is unknown. Tests use it to simulate corrupt
+// stored objects; production code must not call it.
+func (m *MemoryStore) ReplaceBody(name string, body []byte) bool {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if _, ok := m.objects[name]; !ok {
+		return false
+	}
+	m.objects[name] = append([]byte(nil), body...)
+	return true
+}
+
 // GetBody returns a copy of the named object's body.
 // If the object does not exist, it returns nil and false.
 func (m *MemoryStore) GetBody(name string) ([]byte, bool) {
@@ -72,7 +85,10 @@ func (m *MemoryStore) GetBody(name string) ([]byte, bool) {
 }
 
 // ObjectNames returns all stored object names in lexicographical order.
-func (m *MemoryStore) ObjectNames() []string {
+func (m *MemoryStore) ObjectNames(ctx context.Context) ([]string, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	var names []string
@@ -80,5 +96,24 @@ func (m *MemoryStore) ObjectNames() []string {
 		names = append(names, name)
 	}
 	sort.Strings(names)
-	return names
+	return names, nil
+}
+
+// Read loads one stored object and returns its validated envelope.
+func (m *MemoryStore) Read(
+	ctx context.Context,
+	name string,
+) (event.Envelope, error) {
+	if err := ctx.Err(); err != nil {
+		return event.Envelope{}, err
+	}
+	body, ok := m.GetBody(name)
+	if !ok {
+		return event.Envelope{}, ErrNotFound
+	}
+	envelope, err := event.Parse(body)
+	if err != nil {
+		return event.Envelope{}, fmt.Errorf("decode stored object %s: %w", name, err)
+	}
+	return envelope, nil
 }

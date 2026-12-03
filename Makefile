@@ -27,8 +27,14 @@ test:
 # Runs uncached Go tests across the entire module and checks that the root
 # package builds successfully with its embedded static/ assets.
 # The compiled executable is discarded.
+# Frontend unit tests (model, queries, Svelte components). Uses shared Phase 1
+# fixtures under testdata/phase1-fixtures/.
+.PHONY: test-ui
+test-ui: install-ui-deps
+	@$(call with-required-node,cd ui && npm test)
+
 .PHONY: verify
-verify: stage-ui-assets
+verify: stage-ui-assets test-ui
 	go test -count=1 ./...
 	go build -o /dev/null .
 

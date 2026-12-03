@@ -40,7 +40,10 @@ func TestMemoryStoreSaveStoresEncodedEnvelopeUnderObjectName(t *testing.T) {
 	if string(gotBody) != string(wantBody) {
 		t.Fatalf("stored body: got %s, want %s", gotBody, wantBody)
 	}
-	names := store.ObjectNames()
+	names, err := store.ObjectNames(context.Background())
+	if err != nil {
+		t.Fatalf("ObjectNames: %v", err)
+	}
 	if len(names) != 1 || names[0] != wantName {
 		t.Fatalf("ObjectNames: got %v, want [%s]", names, wantName)
 	}
@@ -68,7 +71,7 @@ func TestMemoryStoreSaveKeepsDistinctNamesForSameProxyUser(t *testing.T) {
 		storage.BuildObjectName(envelope.Time, id1),
 		storage.BuildObjectName(envelope.Time, id2),
 	}
-	got := store.ObjectNames()
+	got := mustObjectNames(t, store)
 	if !sameNames(got, want) {
 		t.Fatalf("ObjectNames: got %v, want %v", got, want)
 	}
@@ -98,7 +101,7 @@ func TestMemoryStoreSaveRejectsDuplicateObjectName(t *testing.T) {
 	if !strings.Contains(err.Error(), "already exists") {
 		t.Fatalf("error %q does not mention already exists", err.Error())
 	}
-	if got := store.ObjectNames(); len(got) != 1 {
+	if got := mustObjectNames(t, store); len(got) != 1 {
 		t.Fatalf("ObjectNames after duplicate: got %v, want one entry", got)
 	}
 }
@@ -119,7 +122,7 @@ func TestMemoryStoreSaveHonoursCancelledContext(t *testing.T) {
 	if !errors.Is(err, context.Canceled) {
 		t.Fatalf("Save cancelled context: got %v, want context.Canceled", err)
 	}
-	if got := store.ObjectNames(); len(got) != 0 {
+	if got := mustObjectNames(t, store); len(got) != 0 {
 		t.Fatalf("ObjectNames after cancel: got %v, want empty", got)
 	}
 }
@@ -138,7 +141,7 @@ func TestMemoryStoreSavePropagatesIDMintFailure(t *testing.T) {
 	if !errors.Is(err, mintErr) {
 		t.Fatalf("Save: got %v, want mint failure", err)
 	}
-	if got := store.ObjectNames(); len(got) != 0 {
+	if got := mustObjectNames(t, store); len(got) != 0 {
 		t.Fatalf("ObjectNames after mint failure: got %v, want empty", got)
 	}
 }
@@ -180,7 +183,7 @@ func TestMemoryStoreSaveIsSafeUnderConcurrentSaves(t *testing.T) {
 			t.Fatalf("Save worker %d: %v", i, err)
 		}
 	}
-	gotNames := store.ObjectNames()
+	gotNames := mustObjectNames(t, store)
 	if !sameNames(gotNames, wantNames) {
 		t.Fatalf("ObjectNames: got %v, want %v", gotNames, wantNames)
 	}
@@ -193,6 +196,15 @@ func TestMemoryStoreSaveIsSafeUnderConcurrentSaves(t *testing.T) {
 			t.Fatalf("stored body for %q: got %s, want %s", name, gotBody, wantBody)
 		}
 	}
+}
+
+func mustObjectNames(t *testing.T, store *storage.MemoryStore) []string {
+	t.Helper()
+	names, err := store.ObjectNames(context.Background())
+	if err != nil {
+		t.Fatalf("ObjectNames: %v", err)
+	}
+	return names
 }
 
 // fixedIDs returns a newUUID func that yields ids in order, then fails the test.

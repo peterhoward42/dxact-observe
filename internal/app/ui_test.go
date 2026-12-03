@@ -116,7 +116,7 @@ func TestHeadServesIndexWithoutBody(t *testing.T) {
 	}
 }
 
-// TestUnsupportedMethodOnRoot checks that / allows GET, HEAD, and POST.
+// TestUnsupportedMethodOnRoot checks that / allows GET, HEAD, OPTIONS, and POST.
 func TestUnsupportedMethodOnRoot(t *testing.T) {
 	t.Parallel()
 
@@ -131,8 +131,8 @@ func TestUnsupportedMethodOnRoot(t *testing.T) {
 			http.StatusMethodNotAllowed,
 		)
 	}
-	if got := rec.Header().Get("Allow"); got != "GET, HEAD, POST" {
-		t.Fatalf("Allow: got %q, want %q", got, "GET, HEAD, POST")
+	if got := rec.Header().Get("Allow"); got != "GET, HEAD, OPTIONS, POST" {
+		t.Fatalf("Allow: got %q, want %q", got, "GET, HEAD, OPTIONS, POST")
 	}
 }
 

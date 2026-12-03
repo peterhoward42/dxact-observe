@@ -17,4 +17,9 @@ type Store interface {
 	// Save stores a validated envelope under a new object name.
 	// It must not overwrite an existing object.
 	Save(ctx context.Context, envelope event.Envelope) error
+	// ObjectNames returns every stored object name in lexicographical order.
+	ObjectNames(ctx context.Context) ([]string, error)
+	// Read loads one object and returns the validated envelope it contains.
+	// If the object does not exist, it returns ErrNotFound.
+	Read(ctx context.Context, name string) (event.Envelope, error)
 }

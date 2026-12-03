@@ -1,16 +1,14 @@
 # Coupling to other DrawExact repositories
 
-- DrawExact is spread across several repositories, all with names that begin with
-  dxact_
-- These are intended to be organised into the developers filesystem under a
-  common root directory
-- The common parent is a convenience mainly for tooling and the odd documentation
-  convenience, and should be used only as much as necessary.
+DrawExact spans several `dxact_*` repositories. Developers often keep them as
+sibling directories under one parent folder for tooling and documentation.
 
-- The telemetry events that this service will consume are emitted by code in the
-  dxact-draw repository, and it is that repo that owns the event schema.
-- This repo documents what it expects and consumes that contract; it does not
-  own the emit schema.
-- The code in this repo is obliged to keep track of that schema as a slave.
-- Probably reducing the mechanicl contract to a simple, and apprporiate  
-  string based parity
+Telemetry events consumed by this service are emitted from **dxact-draw**. That
+repository owns the emit contract (`dxact-draw/docs/observe-event-contract.md`).
+This repository documents what it ingests and expects
+(`docs/consumed-event-contract.md`) and must follow changes from the owner; it
+does not define a second catalogue on the wire.
+
+Mechanical parity is the shared JSON envelope and the Phase 1 `Application opened`
+parameters. The fixture corpus in `testdata/phase1-fixtures/` is the worked
+example both sides test against.

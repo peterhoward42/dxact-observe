@@ -8,12 +8,14 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync"
 	"testing"
 	"testing/fstest"
 
 	"github.com/google/uuid"
 	"github.com/peterhoward42/dxact-observe/internal/app"
 	"github.com/peterhoward42/dxact-observe/internal/event"
+	"github.com/peterhoward42/dxact-observe/internal/fixture/phase1"
 	"github.com/peterhoward42/dxact-observe/internal/storage"
 )
 
@@ -31,14 +33,41 @@ func (s failingStore) Save(
 	return s.err
 }
 
+func (s failingStore) ObjectNames(
+	ctx context.Context,
+) ([]string, error) {
+	if s.err != nil {
+		return nil, s.err
+	}
+	return nil, nil
+}
+
+func (s failingStore) Read(
+	ctx context.Context,
+	name string,
+) (event.Envelope, error) {
+	if s.err != nil {
+		return event.Envelope{}, s.err
+	}
+	return event.Envelope{}, storage.ErrNotFound
+}
+
 // newTestApp builds an Application for tests.
 // A nil store or frontend is replaced with a memory store or testFrontend().
-// AcceptedEventOut is left nil so ordinary tests do not assert the temporary
-// stdout scaffolding; tests that care pass Dependencies themselves.
 func newTestApp(
 	t *testing.T,
 	store storage.Store,
 	frontend fs.FS,
+) *app.Application {
+	t.Helper()
+	return newTestAppWithOrigins(t, store, frontend, nil)
+}
+
+func newTestAppWithOrigins(
+	t *testing.T,
+	store storage.Store,
+	frontend fs.FS,
+	origins []string,
 ) *app.Application {
 	t.Helper()
 	if store == nil {
@@ -47,13 +76,66 @@ func newTestApp(
 	if frontend == nil {
 		frontend = testFrontend()
 	}
-	return app.NewApplication(app.Dependencies{
+	deps := app.Dependencies{
 		Store:    store,
 		Frontend: frontend,
-	})
+	}
+	if origins != nil {
+		deps.IngestOrigins = app.NewIngestOriginPolicy(origins)
+	}
+	return app.NewApplication(deps)
 }
 
 // testFrontend is a minimal built-UI tree for FileServer tests.
+// storeWithPhase1Fixtures saves every Phase 1 fixture envelope into a memory
+// store using fixed event UUIDs so tests stay deterministic.
+func storeWithPhase1Fixtures(t *testing.T) *storage.MemoryStore {
+	t.Helper()
+	fixtures, err := phase1.Events()
+	if err != nil {
+		t.Fatalf("phase1.Events: %v", err)
+	}
+	ids := make([]uuid.UUID, len(fixtures))
+	for i := range ids {
+		ids[i] = uuid.MustParse(
+			"a1000000-0000-4000-8000-" + formatHexID(i),
+		)
+	}
+	store := storage.NewMemoryStore(fixedEventIDs(t, ids...))
+	for _, env := range fixtures {
+		if err := store.Save(context.Background(), env); err != nil {
+			t.Fatalf("Save fixture: %v", err)
+		}
+	}
+	return store
+}
+
+func fixedEventIDs(t *testing.T, ids ...uuid.UUID) func() (uuid.UUID, error) {
+	t.Helper()
+	var mu sync.Mutex
+	next := 0
+	return func() (uuid.UUID, error) {
+		mu.Lock()
+		defer mu.Unlock()
+		if next >= len(ids) {
+			t.Fatalf("fixedEventIDs: no more ids")
+		}
+		id := ids[next]
+		next++
+		return id, nil
+	}
+}
+
+func formatHexID(n int) string {
+	const digits = "0123456789abcdef"
+	buf := make([]byte, 12)
+	for i := 11; i >= 0; i-- {
+		buf[i] = digits[n%16]
+		n /= 16
+	}
+	return string(buf)
+}
+
 func testFrontend() fstest.MapFS {
 	return fstest.MapFS{
 		"index.html": &fstest.MapFile{
@@ -66,6 +148,15 @@ func testFrontend() fstest.MapFS {
 }
 
 // validPayload returns a new valid envelope map for one test to mutate.
+func phase1FixtureEvents(t *testing.T) []event.Envelope {
+	t.Helper()
+	events, err := phase1.Events()
+	if err != nil {
+		t.Fatalf("phase1.Events: %v", err)
+	}
+	return events
+}
+
 func validPayload() map[string]any {
 	return map[string]any{
 		"time":           "2026-11-24T08:45:12.345Z",
@@ -97,6 +188,17 @@ func postJSON(
 	body []byte,
 ) *httptest.ResponseRecorder {
 	t.Helper()
+	return postJSONWithOrigin(t, handler, contentType, body, "")
+}
+
+func postJSONWithOrigin(
+	t *testing.T,
+	handler http.Handler,
+	contentType string,
+	body []byte,
+	origin string,
+) *httptest.ResponseRecorder {
+	t.Helper()
 	req := httptest.NewRequest(
 		http.MethodPost,
 		"/",
@@ -104,6 +206,24 @@ func postJSON(
 	)
 	if contentType != "" {
 		req.Header.Set("Content-Type", contentType)
+	}
+	if origin != "" {
+		req.Header.Set("Origin", origin)
+	}
+	rec := httptest.NewRecorder()
+	handler.ServeHTTP(rec, req)
+	return rec
+}
+
+func optionsRoot(
+	t *testing.T,
+	handler http.Handler,
+	origin string,
+) *httptest.ResponseRecorder {
+	t.Helper()
+	req := httptest.NewRequest(http.MethodOptions, "/", nil)
+	if origin != "" {
+		req.Header.Set("Origin", origin)
 	}
 	rec := httptest.NewRecorder()
 	handler.ServeHTTP(rec, req)

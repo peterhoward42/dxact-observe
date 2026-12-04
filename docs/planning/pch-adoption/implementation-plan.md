@@ -228,7 +228,7 @@ the ingest URL and allowed origins. Do not copy credentials into the plan.
 **Exit gate:** cloud deployment succeeds and the complete synthetic-event smoke
 check passes against the deployed URL.
 
-### 7. Implement the DrawExact event client
+### 7. Implement the DrawExact event client — DONE
 
 In `dxact-draw`, add one transport for the Phase 1 envelope. It owns proxy user
 ID creation and persistence, timestamps, schema version, endpoint

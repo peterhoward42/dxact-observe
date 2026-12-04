@@ -281,7 +281,7 @@ Do not alter or delete legacy cloud infrastructure.
 `dxact-wasm`; `npm test` and `npm run build` pass in `dxact-draw`; and
 `make verify` passes in `dxact-observe`.
 
-### 10. Production deployment and infrastructure handoff — MANUAL CHECKPOINT
+### 10. Production deployment and infrastructure handoff — DONE
 
 Pete authorises the established production deployment workflow for
 `dxact-wasm` and `dxact-draw`. Deploy the cleaned replacement, repeat the live

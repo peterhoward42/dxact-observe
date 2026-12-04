@@ -4,7 +4,7 @@
 	- decoding and validating events
 	- serialising each event as compact single-line JSON
 	- writing one new GCS object per event under
-	  `events/YYYY-MM-DD/<event-uuid>.json` (minting a fresh event UUID for
+	  `events-v1/YYYY-MM-DD/<event-uuid>.json` (minting a fresh event UUID for
 	  the object name; see high-level-architecture.md)
 
 - Queries should not run over raw events

@@ -18,6 +18,11 @@
 
 ## Storage access
 
-- The GCS bucket must require authentication to access 
-- The requisite secrets will be defined in the Google Cloud Project's defined
-  environment variables
+- The GCS bucket `drawexact-telemetry-events` requires authentication.
+  Public access prevention is enforced on the bucket.
+- The Cloud Run runtime reaches the bucket through its service account and
+  Application Default Credentials. No storage credentials are stored in the
+  repository.
+- Production selects the bucket with the non-secret environment variable
+  `OBSERVE_EVENTS_BUCKET`. The runtime service account has bucket-level
+  `roles/storage.objectUser`.

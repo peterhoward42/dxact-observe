@@ -5,6 +5,7 @@
 package function
 
 import (
+	"context"
 	"embed"
 	"io/fs"
 
@@ -23,14 +24,23 @@ var staticFS embed.FS
 
 // init assembles the application with its runtime dependencies
 // and registers it as the Observe HTTP Cloud Function.
+//
+// The Functions Framework requires registration from init. Storage selection
+// follows StoreFromEnv: MemoryStore for local development, GCS when
+// OBSERVE_EVENTS_BUCKET is set (required on Cloud Run).
 func init() {
 	frontend, err := fs.Sub(staticFS, "static")
 	if err != nil {
 		panic("function: embed static: " + err.Error())
 	}
 
+	store, err := storage.StoreFromEnv(context.Background(), uuid.NewRandom)
+	if err != nil {
+		panic("function: storage: " + err.Error())
+	}
+
 	application := app.NewApplication(app.Dependencies{
-		Store:         storage.NewMemoryStore(uuid.NewRandom),
+		Store:         store,
 		Frontend:      frontend,
 		IngestOrigins: app.IngestOriginPolicyFromEnv(),
 	})

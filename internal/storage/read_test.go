@@ -81,7 +81,7 @@ func TestMemoryStoreReadMissingObject(t *testing.T) {
 		t,
 		uuid.MustParse("550e8400-e29b-41d4-a716-446655440000"),
 	))
-	_, err := store.Read(context.Background(), "events/2099-01-01/none.json")
+	_, err := store.Read(context.Background(), "events-v1/2099-01-01/none.json")
 	if !errors.Is(err, storage.ErrNotFound) {
 		t.Fatalf("Read missing: got %v, want ErrNotFound", err)
 	}

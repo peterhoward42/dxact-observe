@@ -8,7 +8,7 @@ import (
 	"github.com/peterhoward42/dxact-observe/internal/storage"
 )
 
-// This file pins BuildObjectName: events/YYYY-MM-DD/<event-uuid>.json using
+// This file pins BuildObjectName: events-v1/YYYY-MM-DD/<event-uuid>.json using
 // the envelope's UTC calendar day, not the process local timezone.
 
 // TestBuildObjectNameUsesUTCDateAndEventUUID checks the canonical name format
@@ -20,7 +20,7 @@ func TestBuildObjectNameUsesUTCDateAndEventUUID(t *testing.T) {
 	id := uuid.MustParse("550e8400-e29b-41d4-a716-446655440000")
 
 	got := storage.BuildObjectName(when, id)
-	want := "events/2026-11-24/550e8400-e29b-41d4-a716-446655440000.json"
+	want := "events-v1/2026-11-24/550e8400-e29b-41d4-a716-446655440000.json"
 	if got != want {
 		t.Fatalf("BuildObjectName: got %q, want %q", got, want)
 	}
@@ -35,7 +35,7 @@ func TestBuildObjectNameUsesUTCCalendarDayNotLocal(t *testing.T) {
 	id := uuid.MustParse("550e8400-e29b-41d4-a716-446655440000")
 
 	got := storage.BuildObjectName(when, id)
-	want := "events/2026-11-24/550e8400-e29b-41d4-a716-446655440000.json"
+	want := "events-v1/2026-11-24/550e8400-e29b-41d4-a716-446655440000.json"
 	if got != want {
 		t.Fatalf("BuildObjectName: got %q, want %q", got, want)
 	}

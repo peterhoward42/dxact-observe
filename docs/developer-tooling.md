@@ -43,8 +43,15 @@ no staged assets. Full verification and Cloud Build must stage fresh assets
 before any Go build of the root package.
 
 `make cloud-build-check` confirms that the repository-owned Cloud Build config
-names the intended service, region, and Functions Framework target without
-submitting a build.
+names the intended service, region, Functions Framework target, and production
+bucket environment variable without submitting a build.
+
+`make smoke-preflight` and `make smoke` take `BASE_URL` and exercise a running
+service. Preflight covers GET `/`, GET `/api/events`, and OPTIONS `/` only.
+Full smoke also posts invalid and valid envelopes and checks persistence.
+`make smoke-preflight-local` stages the UI, starts a local Functions Framework
+process without `OBSERVE_EVENTS_BUCKET`, runs preflight against it, and stops
+the process.
 
 ## Reproducibility
 

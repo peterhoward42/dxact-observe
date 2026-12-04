@@ -139,7 +139,7 @@ func (s readFailingStore) Save(
 func (s readFailingStore) ObjectNames(
 	context.Context,
 ) ([]string, error) {
-	return []string{"events/2026-11-24/a.json"}, nil
+	return []string{"events-v1/2026-11-24/a.json"}, nil
 }
 
 func (s readFailingStore) Read(

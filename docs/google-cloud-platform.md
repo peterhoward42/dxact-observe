@@ -5,9 +5,23 @@
   The registered target is `Observe`, set for buildpacks in `project.toml`.
 - Developer Connect watches GitHub `main` and starts the Cloud Build trigger
   in `europe-west2`. The trigger reads `cloudbuild.yaml` from the repository.
+  The connected repository substitution is `_REPO_NAME=peterhoward42-dxact-observe`.
 - That build stages the Svelte application with `make stage-ui-assets`, then
   builds and publishes a container with the Go buildpack, then updates the
   Cloud Run service `dxact-observe-git` in `europe-west1`.
+- Build and runtime currently share the default Compute Engine service account
+  `393303007482-compute@developer.gserviceaccount.com`. The Cloud Build trigger
+  also runs as that account.
+- Telemetry persistence uses the private GCS bucket
+  `drawexact-telemetry-events` in the same project. Objects live under the
+  `events-v1/` prefix. The runtime service account has bucket-level
+  `roles/storage.objectUser` for create, read, and list of objects.
+- Production Cloud Run sets `OBSERVE_EVENTS_BUCKET=drawexact-telemetry-events`
+  through the deploy step in `cloudbuild.yaml`. Local `make run` leaves that
+  variable unset so the process uses in-memory storage.
+- Optional ingest CORS override: `OBSERVE_INGEST_ORIGINS` as a comma-separated
+  origin list. When unset, the compiled defaults cover production and local
+  Vite origins.
 - `static/` remains gitignored. Cloud Build recreates it in the workspace
   before compilation, so the embed does not depend on committing generated
   assets or on a local source upload.
@@ -19,3 +33,6 @@
   invokes the service; that cost is accepted at current expected volumes.
 - Local serving via `make run` is enough for development. Prefer structured
   unit and integration tests over depending on a full local cloud emulator.
+  `make smoke-preflight` and `make smoke` exercise a supplied service URL;
+  `make smoke-preflight-local` boots a local process for the non-mutating
+  checks.

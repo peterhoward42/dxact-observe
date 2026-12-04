@@ -135,9 +135,9 @@ For each POST, the handler:
 - **Preserve event time.** The payload retains the UTC timestamp recorded
   when the action occurred. That timestamp is authoritative for
   reconstructing activity, rather than the object's upload or creation time.
-- The GCS bucket itself is a project setup detail. Observability objects live
-  under a shared object-name prefix (see naming below), not by naming the
-  bucket `events`.
+- The production bucket is `drawexact-telemetry-events`. Observability objects
+  live under the shared object-name prefix below, not by naming the bucket
+  after the events themselves.
 - Do not encode event type or the proxy user ID into object names.
 
 ### Object naming convention
@@ -145,16 +145,17 @@ For each POST, the handler:
 Use the following form:
 
 ```text
-events/YYYY-MM-DD/<event-uuid>.json
+events-v1/YYYY-MM-DD/<event-uuid>.json
 ```
 
 For example:
 
 ```text
-events/2026-11-22/8e6a4c1d-5f29-4e83-9e10-42bd735af0c2.json
+events-v1/2026-11-22/8e6a4c1d-5f29-4e83-9e10-42bd735af0c2.json
 ```
 
-- **`events/`** keeps observability objects together under one GCS prefix.
+- **`events-v1/`** keeps observability objects together under one versioned
+  GCS prefix.
 - **`YYYY-MM-DD/`** is the UTC calendar date of the event timestamp carried in
   the JSON payload. This makes manual inspection easier and allows listing a
   day's events by prefix if useful later.

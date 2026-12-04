@@ -69,7 +69,12 @@ PHASES: dict[int, Phase] = {
     5: Phase(
         5,
         "Complete the Cloud Run build and add GCS persistence",
-        [(["make", "test"], OBSERVE_ROOT), (["make", "verify"], OBSERVE_ROOT)],
+        [
+            (["make", "test"], OBSERVE_ROOT),
+            (["make", "verify"], OBSERVE_ROOT),
+            (["make", "cloud-build-check"], OBSERVE_ROOT),
+            (["make", "smoke-preflight-local"], OBSERVE_ROOT),
+        ],
     ),
     6: Phase(
         6,

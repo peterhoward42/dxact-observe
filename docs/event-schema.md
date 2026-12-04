@@ -65,9 +65,10 @@ single-line object is easy to skim.
 Reject top-level arrays, multiple events in one body, missing envelope keys,
 unknown top-level keys, or a `params` value that is not an object.
 
-The fresh UUID used in the GCS object name (`events/YYYY-MM-DD/<event-uuid>.json`)
-is a storage/naming concern on the ingest side. It is not in this envelope, and
-the emit contract does not supply it.
+The fresh UUID used in the GCS object name
+(`events-v1/YYYY-MM-DD/<event-uuid>.json`) is a storage/naming concern on the
+ingest side. It is not in this envelope, and the emit contract does not supply
+it.
 
 Fractional seconds are allowed so actions that fall in the same clock second
 can still sort into a plausible order when reconstructing a visit — for

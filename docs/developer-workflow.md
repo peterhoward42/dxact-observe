@@ -31,7 +31,7 @@ list and read stored events, parse them, group by proxy user ID, and order by
 event timestamp for analysis and UI display
 - One GCS object per event; compact single-line JSON of the validated
 envelope including `params` (not the raw POST body); object names
-`events/YYYY-MM-DD/<event-uuid>.json` (see high-level-architecture.md,
+`events-v1/YYYY-MM-DD/<event-uuid>.json` (see high-level-architecture.md,
 event-schema.md)
 - UTC event time in the payload is authoritative for reconstructing activity,
 not object upload or creation time
@@ -94,9 +94,9 @@ developer-tooling.md and google-cloud-platform.md) and use GCS. Before the first
 deploy, remove the temporary stdout print from Phase 2 — GCS will hold the
 events for inspection, and the print should not run in production. Implement
 the GCS backend behind the same interface used by the Phase 2 fake. Write one
-object per event under `events/YYYY-MM-DD/<event-uuid>.json` (UTC date from the
-payload timestamp; fresh event UUID for the object name, not the proxy user ID).
-Do not put event type or proxy user ID in the path.
+object per event under `events-v1/YYYY-MM-DD/<event-uuid>.json` (UTC date from
+the payload timestamp; fresh event UUID for the object name, not the proxy user
+ID). Do not put event type or proxy user ID in the path.
 
 **Done when:** the temporary stdout print is gone; the function deploys; GCS
 save works; and tests (plus a small real check) show events survive.

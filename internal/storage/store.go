@@ -2,8 +2,8 @@
 // The Store interface abstracts the underlying storage mechanism.
 // Implementations encode envelopes as compact JSON objects.
 //
-// Phase 2 uses MemoryStore. A Google Cloud Storage (GCS) implementation
-// will be introduced later behind the same interface.
+// MemoryStore serves tests and local development. GCSStore serves production
+// behind the same interface, selected by StoreFromEnv.
 package storage
 
 import (

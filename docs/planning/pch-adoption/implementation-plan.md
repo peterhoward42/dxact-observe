@@ -46,12 +46,14 @@ been moved onto local `main`. The buildpack therefore found no Go files or
 
 The repository now owns that build path: `cloudbuild.yaml` runs
 `make stage-ui-assets`, then the Go buildpack with Functions Framework target
-`Observe` from `project.toml`, then updates `dxact-observe-git`. The
-registration in `function.go` remains valid: `init` registers the handler
-named `Observe`, and the buildpack target selects it. Phase 5 still needs GCS
-persistence and confirmation of the remaining non-secret configuration,
-including the bucket, build and runtime service accounts, and
-environment-variable names. Credentials and secrets remain outside Git.
+`Observe` from `project.toml`, then updates `dxact-observe-git` and sets
+`OBSERVE_EVENTS_BUCKET=drawexact-telemetry-events`. The registration in
+`function.go` remains valid: `init` registers the handler named `Observe`, and
+the buildpack target selects it. Production persistence uses the private GCS
+bucket `drawexact-telemetry-events` under the `events-v1/` prefix. Build and
+runtime share the default Compute Engine service account
+`393303007482-compute@developer.gserviceaccount.com`, which has bucket-level
+`roles/storage.objectUser`. Credentials and secrets remain outside Git.
 
 Both event ingestion and the event-read API used by Svelte may be public. The
 GCS bucket itself remains private and is accessed only through the service.
@@ -174,7 +176,7 @@ Add a frontend test command and make it part of full repository verification.
 **Exit gate:** frontend model, query, and component tests pass from the shared
 fixtures; `make verify` passes in `dxact-observe`.
 
-### 5. Complete the Cloud Run build and add GCS persistence
+### 5. Complete the Cloud Run build and add GCS persistence — DONE
 
 Begin by reconciling source and deployment configuration before changing
 application behaviour. Confirm that local `main` contains the complete

@@ -37,18 +37,20 @@ serves the placeholder image at
 `https://dxact-observe-git-393303007482.europe-west1.run.app`.
 
 Developer Connect feeds a Cloud Build trigger in `europe-west2`, which watches
-the GitHub `main` branch and deploys to that Cloud Run service. Both failed
-builds fetched the old documentation-only `main` revision because the
-application work exists only on unpushed local feature branches. The buildpack
-therefore found no Go files or `go.mod`; this failure says nothing about the
-current Go application.
+the GitHub `main` branch and deploys to that Cloud Run service. The
+`dxact-observe` work now happens directly on local `main`, while pushes remain
+manual deployment actions. Both earlier failed builds fetched the old
+documentation-only remote `main` revision, before the application commits had
+been moved onto local `main`. The buildpack therefore found no Go files or
+`go.mod`; this failure says nothing about the current Go application.
 
-The trigger's generic buildpack configuration also has no Functions Framework
-target and no step that builds and stages the Svelte application. The
-registration in `function.go` is valid: `init` registers the handler named
-`Observe`, while `FUNCTION_TARGET=Observe` selects it at runtime. Phase 5 must
-replace the incomplete build path and confirm the remaining non-secret
-configuration, including the bucket, build and runtime service accounts, and
+The repository now owns that build path: `cloudbuild.yaml` runs
+`make stage-ui-assets`, then the Go buildpack with Functions Framework target
+`Observe` from `project.toml`, then updates `dxact-observe-git`. The
+registration in `function.go` remains valid: `init` registers the handler
+named `Observe`, and the buildpack target selects it. Phase 5 still needs GCS
+persistence and confirmation of the remaining non-secret configuration,
+including the bucket, build and runtime service accounts, and
 environment-variable names. Credentials and secrets remain outside Git.
 
 Both event ingestion and the event-read API used by Svelte may be public. The
@@ -65,6 +67,13 @@ all three sibling repositories. Every phase starts in a fresh Cursor agent
 session. The plan is the source of truth, and the session receives only its
 phase number plus an instruction to read this document.
 
+Work in `dxact-observe` happens directly on local `main`, because this
+pre-release repository has no consumers that require an integration branch.
+Work in `dxact-draw` and `dxact-wasm` remains on their `observe-pch` feature
+branches. A local `dxact-observe/main` commit does not authorise a push:
+Developer Connect watches remote `main`, so every push is a deployment action
+reserved for a manual checkpoint.
+
 Phases run sequentially and fail fast. Each completed phase adds `— DONE` to
 its heading only after its exit gate passes. The runner must support starting
 and ending at a chosen phase so work can pause at manual checkpoints.
@@ -80,9 +89,10 @@ produced by this plan.
 ### 0. Add the fail-fast phase runner — DONE
 
 Add `scripts/run_pch_adoption.py` in `dxact-observe`, based on the standard
-multi-session runner. It must preflight the three `observe-pch` branches,
-invoke one fresh agent per selected phase, require the phase's `— DONE` marker,
-run its exit gate, and keep logs under a temporary directory.
+multi-session runner. It must preflight `main` in `dxact-observe` and
+`observe-pch` in the two sibling repositories, invoke one fresh agent per
+selected phase, require the phase's `— DONE` marker, run its exit gate, and keep
+logs under a temporary directory.
 
 The runner must tolerate but never modify the known
 `dxact-wasm/docs/log.txt` change.
@@ -167,9 +177,9 @@ fixtures; `make verify` passes in `dxact-observe`.
 ### 5. Complete the Cloud Run build and add GCS persistence
 
 Begin by reconciling source and deployment configuration before changing
-application behaviour. Confirm that the intended connected branch will contain
-the current application revision when Pete authorises the Phase 6 push. Replace
-the generic buildpack-only path with a repository-owned build that installs and
+application behaviour. Confirm that local `main` contains the complete
+application revision that Pete will authorise for the Phase 6 push. Replace the
+generic buildpack-only path with a repository-owned build that installs and
 builds the Svelte application, stages its output for `go:embed`, verifies the
 whole Go module, builds the runnable service, and preserves the registered
 Functions Framework target `Observe`.
@@ -199,11 +209,11 @@ non-mutating preflight mode that succeeds.
 
 ### 6. Deploy and verify `dxact-observe` — MANUAL CHECKPOINT
 
-Pete reviews the resolved Google Cloud configuration and authorises a commit
-and push to the connected branch. Observe the authoritative GCP build through
-deployment, then run the smoke command against the service URL. Confirm that a
-posted fixture event can be read back after a fresh request and appears
-correctly in the Svelte UI.
+Pete reviews the resolved Google Cloud configuration and authorises any final
+local commit followed by a push of `dxact-observe/main`. Observe the
+authoritative GCP build through deployment, then run the smoke command against
+the service URL. Confirm that a posted fixture event can be read back after a
+fresh request and appears correctly in the Svelte UI.
 
 Record only non-secret deployment facts needed by subsequent phases, including
 the ingest URL and allowed origins. Do not copy credentials into the plan.

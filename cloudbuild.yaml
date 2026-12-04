@@ -1,0 +1,72 @@
+# Repository-owned build for dxact-observe.
+#
+# Developer Connect triggers this file on pushes to main. The first step
+# runs the same Make staging path used locally, so Cloud Build and local
+# verification share one frontend pipeline. The Go buildpack then embeds
+# static/ and launches the Functions Framework target Observe.
+#
+# Substitutions default to the production service. Override _SKIP_DEPLOY=true
+# for a build-only validation that does not update Cloud Run.
+
+options:
+  logging: CLOUD_LOGGING_ONLY
+  substitutionOption: ALLOW_LOOSE
+
+substitutions:
+  _REPO_NAME: peterhoward42-dxact-observe
+  _AR_HOSTNAME: europe-west1-docker.pkg.dev
+  _AR_PROJECT_ID: drawexact-observe-516616
+  _AR_REPOSITORY: cloud-run-source-deploy
+  _DEPLOY_REGION: europe-west1
+  _SERVICE_NAME: dxact-observe-git
+  _SKIP_DEPLOY: "false"
+  _TRIGGER_ID: 6ce8ef6e-fb4c-44a1-93ba-c1b72a85b12e
+
+steps:
+  - id: StageUI
+    name: node:22-bookworm
+    entrypoint: bash
+    args:
+      - -c
+      - |
+        set -euo pipefail
+        apt-get update
+        apt-get install -y --no-install-recommends make
+        make stage-ui-assets
+
+  - id: Buildpack
+    name: gcr.io/k8s-skaffold/pack
+    entrypoint: pack
+    args:
+      - build
+      - ${_AR_HOSTNAME}/${_AR_PROJECT_ID}/${_AR_REPOSITORY}/${_REPO_NAME}/${_SERVICE_NAME}:${COMMIT_SHA}
+      - --builder=gcr.io/buildpacks/builder:latest
+      - --network=cloudbuild
+      - --publish
+      - --path=.
+      - --env=GOOGLE_FUNCTION_TARGET=Observe
+      - --env=GOOGLE_FUNCTION_SIGNATURE_TYPE=http
+
+  - id: Deploy
+    name: gcr.io/google.com/cloudsdktool/cloud-sdk:slim
+    entrypoint: bash
+    args:
+      - -c
+      - |
+        set -euo pipefail
+        if [ "${_SKIP_DEPLOY}" = "true" ]; then
+          echo "Skipping Cloud Run update (_SKIP_DEPLOY=true)."
+          exit 0
+        fi
+        gcloud run services update "${_SERVICE_NAME}" \
+          --image="${_AR_HOSTNAME}/${_AR_PROJECT_ID}/${_AR_REPOSITORY}/${_REPO_NAME}/${_SERVICE_NAME}:${COMMIT_SHA}" \
+          --update-labels="managed-by=gcp-cloud-build-deploy-cloud-run,gcb-trigger-id=${_TRIGGER_ID},gcb-trigger-region=${LOCATION},commit-sha=${COMMIT_SHA},gcb-build-id=${BUILD_ID}" \
+          --region="${_DEPLOY_REGION}" \
+          --quiet
+
+# pack --publish already pushes the image; a top-level images: list would
+# look for a local Docker tag that this build never creates.
+
+tags:
+  - gcp-cloud-build-deploy-cloud-run
+  - dxact-observe-git

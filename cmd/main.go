@@ -1,6 +1,7 @@
 // Command cmd starts the Observe Cloud Function locally via the
-// Functions Framework. Production deploy uses the buildpack's own
-// main; this is only for local use (make run).
+// Functions Framework. Production images use the buildpack-generated
+// main selected by GOOGLE_FUNCTION_TARGET=Observe; this command is
+// only for local use (make run).
 package main
 
 import (

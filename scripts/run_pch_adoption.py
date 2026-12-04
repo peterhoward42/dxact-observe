@@ -31,7 +31,6 @@ DRAW_ROOT = WORKSPACE_ROOT / "dxact-draw"
 WASM_ROOT = WORKSPACE_ROOT / "dxact-wasm"
 PLAN_PATH = OBSERVE_ROOT / "docs/planning/pch-adoption/implementation-plan.md"
 PROTECTED_LOG = WASM_ROOT / "docs/log.txt"
-EXPECTED_BRANCH = "observe-pch"
 LOG_ROOT = (
     Path(tempfile.gettempdir()) / "dxact-observe-pch-adoption-phase-logs"
 )
@@ -69,7 +68,7 @@ PHASES: dict[int, Phase] = {
     ),
     5: Phase(
         5,
-        "Complete the Google Cloud build and add GCS persistence",
+        "Complete the Cloud Run build and add GCS persistence",
         [(["make", "test"], OBSERVE_ROOT), (["make", "verify"], OBSERVE_ROOT)],
     ),
     6: Phase(
@@ -106,9 +105,9 @@ PHASES: dict[int, Phase] = {
 }
 
 REPOSITORIES = {
-    "dxact-observe": OBSERVE_ROOT,
-    "dxact-draw": DRAW_ROOT,
-    "dxact-wasm": WASM_ROOT,
+    "dxact-observe": (OBSERVE_ROOT, "main"),
+    "dxact-draw": (DRAW_ROOT, "observe-pch"),
+    "dxact-wasm": (WASM_ROOT, "observe-pch"),
 }
 
 
@@ -201,18 +200,18 @@ def ensure_plan_exists() -> None:
 def preflight_repositories() -> ProtectedState:
     ensure_plan_exists()
     protected = protected_state()
-    for name, root in REPOSITORIES.items():
+    for name, (root, expected_branch) in REPOSITORIES.items():
         if not root.is_dir():
             raise SystemExit(f"Repository not found: {root}")
         branch = git_output(root, "branch", "--show-current").decode().strip()
-        if branch != EXPECTED_BRANCH:
+        if branch != expected_branch:
             raise SystemExit(
                 f"{name} is on {branch or 'detached HEAD'}, expected "
-                f"{EXPECTED_BRANCH}."
+                f"{expected_branch}."
             )
         changes = git_output(root, "status", "--short").decode().splitlines()
         summary = ", ".join(changes) if changes else "clean"
-        print(f"[pch-runner] {name}: {EXPECTED_BRANCH}; {summary}")
+        print(f"[pch-runner] {name}: {expected_branch}; {summary}")
     assert_protected_log_unchanged(protected)
     print(f"[pch-runner] protected change preserved: {PROTECTED_LOG}")
     print("[pch-runner] repository preflight passed")

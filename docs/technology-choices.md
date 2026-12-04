@@ -10,14 +10,15 @@ space.
 # Working decision — function and UI
 
 Proceed with **one monorepo, one Go HTTP Cloud Function, an embedded production
-Svelte SPA, and a Make-driven source deployment**. Keep the initial
-implementation simple and revisit separate frontend hosting only if traffic,
-caching, or operational requirements justify it.
+Svelte SPA, and a Make-driven build shared by local verification and Cloud
+Build**. Keep the initial implementation simple and revisit separate frontend
+hosting only if traffic, caching, or operational requirements justify it.
 
-- No separately managed container image or frontend hosting service for now.
-- Keep the Go Functions Framework and source-deployment workflow.
-- Svelte owns frontend source and compilation; Go/Make own assembly,
-  verification, and deployment.
+- No separately managed frontend hosting service for now.
+- Keep the Go Functions Framework; Developer Connect builds from
+  `cloudbuild.yaml`, which stages assets with Make before the Go buildpack.
+- Svelte owns frontend source and compilation; Go/Make own assembly and
+  verification locally and in Cloud Build.
 - The browser runs the Svelte application; Go serves its compiled assets and
   implements the server-side endpoints. UI requests to the backend can use the
   same origin, avoiding cross-origin configuration for that interaction.

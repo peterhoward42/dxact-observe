@@ -1,0 +1,12 @@
+# Buildpack configuration for the Observe Functions Framework service.
+# Cloud Build and local `pack` builds both read these values.
+#
+# GOOGLE_FUNCTION_TARGET must match the name registered in function.go.
+
+[[build.env]]
+name = "GOOGLE_FUNCTION_TARGET"
+value = "Observe"
+
+[[build.env]]
+name = "GOOGLE_FUNCTION_SIGNATURE_TYPE"
+value = "http"

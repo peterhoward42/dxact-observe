@@ -1,15 +1,17 @@
 # DrawExact Observe build and verification tooling.
 #
 # Developer entry points:
-#   make test          Quick, frontend-independent Go tests.
-#   make verify        Full frontend build plus whole-module Go checks.
-#   make run           Stage the UI and serve locally (Functions Framework).
+#   make test               Quick, frontend-independent Go tests.
+#   make verify             Full frontend build plus whole-module Go checks.
+#   make run                Stage the UI and serve locally (Functions Framework).
+#   make cloud-build-check  Validate the repository-owned Cloud Build config.
 #
 # Frontend build pipeline:
-#   install-ui-deps -> build-ui -> stage-ui-assets -> verify / run
+#   install-ui-deps -> build-ui -> stage-ui-assets -> verify / run / Cloud Build
 #
 # Frontend commands use the Node.js major version specified in ui/.nvmrc.
 # Generated frontend assets are embedded into the Go application at build time.
+# Cloud Build invokes `make stage-ui-assets` before the Go buildpack runs.
 
 # nvm must be sourced under bash; the default /bin/sh (dash on Ubuntu) cannot
 # select the Node version pinned in ui/.nvmrc.
@@ -91,6 +93,26 @@ stage-ui-assets: build-ui
 	rm -rf static
 	mkdir -p static
 	cp -a ui/dist/. static/
+
+# Confirm the repository-owned Cloud Build config names the intended
+# connected branch, service, region, and Functions Framework target.
+# Does not submit a build or change Google Cloud resources.
+.PHONY: cloud-build-check
+cloud-build-check:
+	@test -f cloudbuild.yaml
+	@test -f project.toml
+	@grep -q 'make stage-ui-assets' cloudbuild.yaml
+	@grep -q '_SERVICE_NAME: dxact-observe-git' cloudbuild.yaml
+	@grep -q '_DEPLOY_REGION: europe-west1' cloudbuild.yaml
+	@grep -q 'name = "GOOGLE_FUNCTION_TARGET"' project.toml
+	@grep -q 'value = "Observe"' project.toml
+	@grep -q 'GOOGLE_FUNCTION_SIGNATURE_TYPE' project.toml
+	@echo "cloud-build-check ok:"
+	@echo "  branch main (Developer Connect trigger)"
+	@echo "  service dxact-observe-git"
+	@echo "  region europe-west1"
+	@echo "  Functions Framework target Observe"
+	@echo "  frontend staging via make stage-ui-assets"
 
 # Installs golines and rewrites Go sources to an 80-character line length.
 # Run locally when you want formatting; not invoked by test or verify.

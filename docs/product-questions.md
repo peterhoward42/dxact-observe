@@ -2,7 +2,10 @@
 
 These are the product questions we want the observability system to answer. A
 star (`*`) means we already send something like this to Vercel today. The events
-and fields proposed to answer them are in [event-catalogue.md](./event-catalogue.md).
+and fields proposed to answer them are in
+[event-catalogue.md](./event-catalogue.md). Phase 1 on the wire today is only a
+small slice of that catalogue; see `dxact-draw/docs/observe-event-contract.md`
+and `internal/event`.
 
 The full set of questions is larger than we want to implement in one go. We
 split it so the first ship can answer whether people arrive, explore, return,

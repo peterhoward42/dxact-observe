@@ -9,7 +9,7 @@ import (
 	"github.com/peterhoward42/dxact-observe/internal/event"
 )
 
-// This file pins Parse against the common envelope rules in event-schema.md:
+// This file pins Parse against the common envelope rules:
 // required fields, Z-suffixed UTC time, plain proxy user ID form, schema
 // version 1, and params as a JSON object. Catalogue-specific params are not
 // checked here.

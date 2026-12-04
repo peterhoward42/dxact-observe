@@ -26,9 +26,12 @@ one table with the same three columns. An event’s **full parameter list for
 its tier lives in the section where it first appears**; later sections say
 “as in …” and add only questions.
 
-The common envelope (`time`, `type`, `proxy_user_id`, `schema_version`, `params`)
-is defined in [event-schema.md](./event-schema.md). Every row below assumes that
-envelope; the **Parameters** column is the contents of `params`.
+Every row below assumes the common envelope
+(`time`, `type`, `proxy_user_id`, `schema_version`, `params`). The
+**Parameters** column is the contents of `params`. Envelope validation lives in
+`internal/event`. What DrawExact emits on the wire today is owned by
+`dxact-draw/docs/observe-event-contract.md`; this catalogue is the larger set we
+still want, not a second emit contract.
 
 ## Working notes
 

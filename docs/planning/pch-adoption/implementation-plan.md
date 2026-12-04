@@ -261,7 +261,7 @@ discrepancies before removing any old telemetry path.
 **Exit gate:** a written smoke record identifies the preview URLs, exercised
 flows, received event types, and correct query outcomes.
 
-### 9. Remove superseded telemetry code
+### 9. Remove superseded telemetry code — DONE
 
 Remove the Vercel analytics dependency, injection, transport, obsolete event
 catalogues, and code that exists only for the old telemetry path from

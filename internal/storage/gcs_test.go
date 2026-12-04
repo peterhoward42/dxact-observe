@@ -90,6 +90,8 @@ func TestGCSStoreObjectNamesUsesPrefixAndIsLexicographic(t *testing.T) {
 		}
 	}
 	blobs.PutUnchecked("other/ignore.json", []byte(`{}`))
+	// Console "folder" placeholder under the events prefix must not be listed.
+	blobs.PutUnchecked(storage.EventsObjectPrefix+"/", nil)
 
 	names, err := store.ObjectNames(context.Background())
 	if err != nil {
@@ -99,8 +101,8 @@ func TestGCSStoreObjectNamesUsesPrefixAndIsLexicographic(t *testing.T) {
 		t.Fatalf("name count: got %d, want 2", len(names))
 	}
 	for _, name := range names {
-		if !strings.HasPrefix(name, storage.EventsObjectPrefix+"/") {
-			t.Fatalf("name %q lacks prefix %s/", name, storage.EventsObjectPrefix)
+		if !storage.IsEventObjectName(name) {
+			t.Fatalf("ObjectNames returned non-event name %q", name)
 		}
 	}
 	if names[0] > names[1] {

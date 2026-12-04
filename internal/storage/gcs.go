@@ -85,9 +85,15 @@ func (g *GCSStore) ObjectNames(ctx context.Context) ([]string, error) {
 		return nil, err
 	}
 	prefix := EventsObjectPrefix + "/"
-	names, err := g.bucket.List(ctx, prefix)
+	listed, err := g.bucket.List(ctx, prefix)
 	if err != nil {
 		return nil, err
+	}
+	names := make([]string, 0, len(listed))
+	for _, name := range listed {
+		if IsEventObjectName(name) {
+			names = append(names, name)
+		}
 	}
 	sort.Strings(names)
 	return names, nil

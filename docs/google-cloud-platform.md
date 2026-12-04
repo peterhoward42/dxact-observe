@@ -28,9 +28,12 @@
   variable unset so the process uses in-memory storage.
 - Default ingest CORS origins, used when `OBSERVE_INGEST_ORIGINS` is unset:
   `https://drawexact.click`, `https://www.drawexact.click`,
-  `https://app.drawexact.click`, and `http://localhost:5173`. Override with
-  `OBSERVE_INGEST_ORIGINS` as a comma-separated origin list when a preview
-  origin must be allowed.
+  `https://app.drawexact.click`, `http://localhost:5173`, and
+  `http://127.0.0.1:5173`. Override with `OBSERVE_INGEST_ORIGINS` as a
+  comma-separated origin list when a preview origin must be allowed. For the
+  Phase 8 `observe-pch` preview that list was set on Cloud Run to those
+  defaults plus
+  `https://drawexactdraw-git-observe-pch-peterhoward42s-projects.vercel.app`.
 - `static/` remains gitignored. Cloud Build recreates it in the workspace
   before compilation, so the embed does not depend on committing generated
   assets or on a local source upload.

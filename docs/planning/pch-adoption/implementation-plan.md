@@ -247,7 +247,7 @@ new code must not depend on its event shape.
 event-client tests produce envelopes accepted by `dxact-observe` contract
 fixtures.
 
-### 8. Verify real DrawExact traffic — MANUAL CHECKPOINT
+### 8. Verify real DrawExact traffic — DONE
 
 Deploy a live DrawExact preview using the established paired-repository
 workflow. Add its exact origin to the deployed ingest configuration, then open

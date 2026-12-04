@@ -32,9 +32,12 @@ route.
 Pete has created the Google Cloud project whose display name is
 `drawexact-observe` and whose project ID is `drawexact-observe-516616`. The
 project contains the Cloud Run service `dxact-observe-git` in `europe-west1`;
-`observe-svc` is not present. The service allows public access and currently
-serves the placeholder image at
-`https://dxact-observe-git-393303007482.europe-west1.run.app`.
+`observe-svc` is not present. The service allows public access. Its verified
+production URLs are
+`https://dxact-observe-git-jmn77r24dq-ew.a.run.app` and
+`https://dxact-observe-git-393303007482.europe-west1.run.app`. DrawExact should
+POST ingest to that origin's `/` path. The same-origin Svelte UI and
+`GET /api/events` live there too.
 
 Developer Connect feeds a Cloud Build trigger in `europe-west2`, which watches
 the GitHub `main` branch and deploys to that Cloud Run service. The
@@ -58,9 +61,11 @@ runtime share the default Compute Engine service account
 Both event ingestion and the event-read API used by Svelte may be public. The
 GCS bucket itself remains private and is accessed only through the service.
 
-The allowed production and local-development origins for DrawExact ingest must
-also be recorded before deployment. Preview origins can be added when a preview
-deployment is used for live verification.
+Compiled default ingest CORS origins are `https://drawexact.click`,
+`https://www.drawexact.click`, `https://app.drawexact.click`, and
+`http://localhost:5173`. Preview origins can be added through
+`OBSERVE_INGEST_ORIGINS` when a preview deployment is used for live
+verification.
 
 ## Execution model
 
@@ -209,7 +214,7 @@ build validates without a push and names the intended connected branch,
 service, region, and Functions Framework target; and the smoke command has a
 non-mutating preflight mode that succeeds.
 
-### 6. Deploy and verify `dxact-observe` — MANUAL CHECKPOINT
+### 6. Deploy and verify `dxact-observe` — DONE
 
 Pete reviews the resolved Google Cloud configuration and authorises any final
 local commit followed by a push of `dxact-observe/main`. Observe the

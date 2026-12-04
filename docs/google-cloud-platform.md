@@ -9,19 +9,28 @@
 - That build stages the Svelte application with `make stage-ui-assets`, then
   builds and publishes a container with the Go buildpack, then updates the
   Cloud Run service `dxact-observe-git` in `europe-west1`.
+- Verified service URLs:
+  `https://dxact-observe-git-jmn77r24dq-ew.a.run.app` and
+  `https://dxact-observe-git-393303007482.europe-west1.run.app`. DrawExact
+  ingest is `POST /` on that origin. The Svelte UI and `GET /api/events` are
+  same-origin on the same host.
 - Build and runtime currently share the default Compute Engine service account
   `393303007482-compute@developer.gserviceaccount.com`. The Cloud Build trigger
   also runs as that account.
 - Telemetry persistence uses the private GCS bucket
   `drawexact-telemetry-events` in the same project. Objects live under the
   `events-v1/` prefix. The runtime service account has bucket-level
-  `roles/storage.objectUser` for create, read, and list of objects.
+  `roles/storage.objectUser` for create, read, and list of objects. Listing
+  accepts only canonical `events-v1/YYYY-MM-DD/<event-uuid>.json` names, so
+  console folder placeholders are ignored.
 - Production Cloud Run sets `OBSERVE_EVENTS_BUCKET=drawexact-telemetry-events`
   through the deploy step in `cloudbuild.yaml`. Local `make run` leaves that
   variable unset so the process uses in-memory storage.
-- Optional ingest CORS override: `OBSERVE_INGEST_ORIGINS` as a comma-separated
-  origin list. When unset, the compiled defaults cover production and local
-  Vite origins.
+- Default ingest CORS origins, used when `OBSERVE_INGEST_ORIGINS` is unset:
+  `https://drawexact.click`, `https://www.drawexact.click`,
+  `https://app.drawexact.click`, and `http://localhost:5173`. Override with
+  `OBSERVE_INGEST_ORIGINS` as a comma-separated origin list when a preview
+  origin must be allowed.
 - `static/` remains gitignored. Cloud Build recreates it in the workspace
   before compilation, so the embed does not depend on committing generated
   assets or on a local source upload.

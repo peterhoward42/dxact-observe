@@ -6,12 +6,12 @@ import (
 	"github.com/peterhoward42/dxact-observe/internal/app"
 )
 
-func TestIngestOriginPolicyAllowsEmptyOrigin(t *testing.T) {
+func TestIngestOriginPolicyRejectsEmptyOrigin(t *testing.T) {
 	t.Parallel()
 
 	policy := app.NewIngestOriginPolicy([]string{"https://drawexact.click"})
-	if !policy.Allows("") {
-		t.Fatal("empty origin should be allowed for non-browser clients")
+	if policy.Allows("") {
+		t.Fatal("missing Origin must not bypass the allow list")
 	}
 }
 

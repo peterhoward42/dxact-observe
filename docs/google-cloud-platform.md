@@ -23,8 +23,9 @@ Operational facts for the deployed service. Build and deploy behaviour lives in
   prevention on). Objects live under `events-v1/`.
 - Production sets `OBSERVE_EVENTS_BUCKET=drawexact-telemetry-events`. Local
   `make run` leaves that unset and uses in-memory storage.
-- Default ingest CORS origins when `OBSERVE_INGEST_ORIGINS` is unset:
-  `https://drawexact.click`, `https://www.drawexact.click`,
-  `https://app.drawexact.click`, `http://localhost:5173`, and
+- Production sets `OBSERVE_INGEST_ORIGINS` on deploy to
+  `https://drawexact.click,https://www.drawexact.click,https://app.drawexact.click`
+  (see `cloudbuild.yaml`). Local `make run` leaves that unset and uses the
+  default list, which adds the Vite dev origins `http://localhost:5173` and
   `http://127.0.0.1:5173`. Override with a comma-separated list when a preview
-  origin must be allowed.
+  origin must be allowed temporarily.

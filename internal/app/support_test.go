@@ -21,6 +21,8 @@ import (
 
 // Shared helpers for Application HTTP tests in this package.
 
+const defaultTestIngestOrigin = "https://drawexact.click"
+
 // failingStore is a Store that always returns err from Save.
 type failingStore struct {
 	err error
@@ -188,7 +190,13 @@ func postJSON(
 	body []byte,
 ) *httptest.ResponseRecorder {
 	t.Helper()
-	return postJSONWithOrigin(t, handler, contentType, body, "")
+	return postJSONWithOrigin(
+		t,
+		handler,
+		contentType,
+		body,
+		defaultTestIngestOrigin,
+	)
 }
 
 func postJSONWithOrigin(

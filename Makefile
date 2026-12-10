@@ -5,8 +5,8 @@
 #   make verify             Full frontend build plus whole-module Go checks.
 #   make run                Stage the UI and serve locally (Functions Framework).
 #   make cloud-build-check  Validate the repository-owned Cloud Build config.
-#   make smoke-preflight    Non-mutating HTTP smoke against BASE_URL.
-#   make smoke              Full HTTP smoke against BASE_URL (includes POST).
+#   make smoke-preflight    Non-mutating HTTP smoke against BASE_URL (remote ok).
+#   make smoke-local        Stage, serve locally, run full smoke (POST + persistence).
 #   make smoke-preflight-local  Stage, serve locally, run smoke-preflight.
 #
 # Frontend build pipeline:
@@ -111,6 +111,9 @@ cloud-build-check:
 	@grep -q '_SERVICE_NAME: dxact-observe-git' cloudbuild.yaml
 	@grep -q '_DEPLOY_REGION: europe-west1' cloudbuild.yaml
 	@grep -q 'OBSERVE_EVENTS_BUCKET=drawexact-telemetry-events' cloudbuild.yaml
+	@grep -q 'OBSERVE_INGEST_ORIGINS=https://drawexact.click' cloudbuild.yaml
+	@grep -q 'https://www.drawexact.click' cloudbuild.yaml
+	@grep -q 'https://app.drawexact.click' cloudbuild.yaml
 	@grep -q 'name = "GOOGLE_FUNCTION_TARGET"' project.toml
 	@grep -q 'value = "Observe"' project.toml
 	@grep -q 'GOOGLE_FUNCTION_SIGNATURE_TYPE' project.toml
@@ -121,6 +124,7 @@ cloud-build-check:
 	@echo "  Functions Framework target Observe"
 	@echo "  frontend staging via make stage-ui-assets"
 	@echo "  OBSERVE_EVENTS_BUCKET=drawexact-telemetry-events"
+	@echo "  OBSERVE_INGEST_ORIGINS=DrawExact production origins only"
 
 # Non-mutating smoke against an already-running service.
 # Requires BASE_URL, for example: make smoke-preflight BASE_URL=http://127.0.0.1:8080
@@ -129,34 +133,38 @@ smoke-preflight:
 	@test -n "$(BASE_URL)" || (echo "BASE_URL is required"; exit 1)
 	python3 scripts/smoke_observe.py --preflight --base-url "$(BASE_URL)"
 
-# Full smoke against an already-running service, including POST and persistence.
-.PHONY: smoke
-smoke:
-	@test -n "$(BASE_URL)" || (echo "BASE_URL is required"; exit 1)
-	python3 scripts/smoke_observe.py --base-url "$(BASE_URL)"
+# Stage the UI, start a local Functions Framework process, run full smoke
+# (including POST ingest), then stop the process.
+.PHONY: smoke-local
+smoke-local: stage-ui-assets
+	@$(call run-local-smoke,)
 
 # Stage the UI, start a local Functions Framework process, run non-mutating
 # smoke against it, then stop the process. Used by the Phase 5 exit gate.
 .PHONY: smoke-preflight-local
 smoke-preflight-local: stage-ui-assets
-	@set -euo pipefail; \
-	port=$${PORT:-8080}; \
-	FUNCTION_TARGET=Observe LOCAL_ONLY=true PORT=$$port go run ./cmd & \
-	pid=$$!; \
-	cleanup() { kill $$pid >/dev/null 2>&1 || true; wait $$pid >/dev/null 2>&1 || true; }; \
-	trap cleanup EXIT; \
-	for i in $$(seq 1 60); do \
-		if curl -fsS "http://127.0.0.1:$$port/" >/dev/null 2>&1; then \
-			break; \
-		fi; \
-		if ! kill -0 $$pid >/dev/null 2>&1; then \
-			echo "local Observe process exited before becoming ready"; \
-			exit 1; \
-		fi; \
-		sleep 0.5; \
-	done; \
-	curl -fsS "http://127.0.0.1:$$port/" >/dev/null; \
-	python3 scripts/smoke_observe.py --preflight --base-url "http://127.0.0.1:$$port"
+	@$(call run-local-smoke,--preflight)
+
+define run-local-smoke
+set -euo pipefail; \
+port=$${PORT:-8080}; \
+FUNCTION_TARGET=Observe LOCAL_ONLY=true PORT=$$port go run ./cmd & \
+pid=$$!; \
+cleanup() { kill $$pid >/dev/null 2>&1 || true; wait $$pid >/dev/null 2>&1 || true; }; \
+trap cleanup EXIT; \
+for i in $$(seq 1 60); do \
+	if curl -fsS "http://127.0.0.1:$$port/" >/dev/null 2>&1; then \
+		break; \
+	fi; \
+	if ! kill -0 $$pid >/dev/null 2>&1; then \
+		echo "local Observe process exited before becoming ready"; \
+		exit 1; \
+	fi; \
+	sleep 0.5; \
+done; \
+curl -fsS "http://127.0.0.1:$$port/" >/dev/null; \
+python3 scripts/smoke_observe.py $(1) --base-url "http://127.0.0.1:$$port"
+endef
 
 # Installs golines and rewrites Go sources to an 80-character line length.
 # Run locally when you want formatting; not invoked by test or verify.

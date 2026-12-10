@@ -2,8 +2,9 @@
 """Smoke-check a running dxact-observe service against a base URL.
 
 Non-mutating preflight (--preflight) covers GET /, GET /api/events, and
-OPTIONS /. Full mode also posts valid and invalid envelopes and checks that
-the valid event can be read back.
+OPTIONS /. Full mode posts valid and invalid envelopes and checks persistence;
+it is allowed only against loopback hosts so production ingest is not exercised
+from generic remote smoke.
 """
 
 from __future__ import annotations
@@ -12,6 +13,7 @@ import argparse
 import json
 import sys
 import urllib.error
+import urllib.parse
 import urllib.request
 from datetime import datetime, timezone
 from typing import Any
@@ -42,6 +44,14 @@ def parse_args() -> argparse.Namespace:
 
 def join_url(base: str, path: str) -> str:
     return base.rstrip("/") + path
+
+
+def is_loopback_base_url(base: str) -> bool:
+    parsed = urllib.parse.urlparse(base)
+    if parsed.scheme not in ("http", "https"):
+        return False
+    host = (parsed.hostname or "").lower()
+    return host in ("localhost", "127.0.0.1", "::1")
 
 
 def request(
@@ -170,6 +180,14 @@ def main() -> int:
     base = args.base_url.strip()
     if not base:
         print("error: --base-url must be non-empty", file=sys.stderr)
+        return 2
+
+    if not args.preflight and not is_loopback_base_url(base):
+        print(
+            "error: mutating smoke requires a loopback base URL "
+            "(use --preflight for remote services)",
+            file=sys.stderr,
+        )
         return 2
 
     try:

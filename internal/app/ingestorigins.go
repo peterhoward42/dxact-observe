@@ -5,15 +5,28 @@ import (
 	"strings"
 )
 
-// DefaultIngestOrigins lists DrawExact production and local Vite development
-// origins allowed to POST events cross-origin.
-var DefaultIngestOrigins = []string{
+// ProductionIngestOrigins lists DrawExact browser origins that may POST events
+// to the deployed Observe service. Production must set OBSERVE_INGEST_ORIGINS
+// to this list (or a subset); it must not rely on localhost entries.
+var ProductionIngestOrigins = []string{
 	"https://drawexact.click",
 	"https://www.drawexact.click",
 	"https://app.drawexact.click",
+}
+
+// localDevIngestOrigins are Vite dev-server origins allowed when running Observe
+// locally with the default policy (OBSERVE_INGEST_ORIGINS unset).
+var localDevIngestOrigins = []string{
 	"http://localhost:5173",
 	"http://127.0.0.1:5173",
 }
+
+// DefaultIngestOrigins is used when OBSERVE_INGEST_ORIGINS is unset: production
+// DrawExact origins plus local Vite development hosts.
+var DefaultIngestOrigins = append(
+	append([]string{}, ProductionIngestOrigins...),
+	localDevIngestOrigins...,
+)
 
 const ingestOriginsEnv = "OBSERVE_INGEST_ORIGINS"
 
@@ -50,11 +63,12 @@ func IngestOriginPolicyFromEnv() *IngestOriginPolicy {
 	return NewIngestOriginPolicy(parts)
 }
 
-// Allows reports whether the Origin header value may ingest. An empty origin
-// means the request did not identify a browser origin (for example curl).
+// Allows reports whether the Origin header value may ingest. Missing or empty
+// Origin is rejected so non-browser clients cannot bypass the allow list.
 func (p *IngestOriginPolicy) Allows(origin string) bool {
+	origin = strings.TrimSpace(origin)
 	if origin == "" {
-		return true
+		return false
 	}
 	_, ok := p.allowed[origin]
 	return ok

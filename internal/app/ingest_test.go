@@ -263,6 +263,41 @@ func TestOptionsPreflightRejectsUnknownOrigin(t *testing.T) {
 	}
 }
 
+// TestPostRejectsMissingOrigin checks that POST without Origin is forbidden and
+// does not reach storage.
+func TestPostRejectsMissingOrigin(t *testing.T) {
+	t.Parallel()
+
+	store := storage.NewMemoryStore(uuid.NewRandom)
+	application := newTestAppWithOrigins(
+		t,
+		store,
+		nil,
+		[]string{testDrawExactOrigin},
+	)
+	body := mustMarshal(t, validPayload())
+
+	req := httptest.NewRequest(
+		http.MethodPost,
+		"/",
+		strings.NewReader(string(body)),
+	)
+	req.Header.Set("Content-Type", "application/json")
+	rec := httptest.NewRecorder()
+	application.ServeHTTP(rec, req)
+
+	if rec.Code != http.StatusForbidden {
+		t.Fatalf("status: got %d, want %d", rec.Code, http.StatusForbidden)
+	}
+	names, err := store.ObjectNames(context.Background())
+	if err != nil {
+		t.Fatalf("ObjectNames: %v", err)
+	}
+	if len(names) != 0 {
+		t.Fatalf("stored objects: got %d, want 0", len(names))
+	}
+}
+
 // TestPostRejectsDisallowedOrigin checks that POST from an unknown origin is
 // forbidden and does not store.
 func TestPostRejectsDisallowedOrigin(t *testing.T) {

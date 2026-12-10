@@ -19,13 +19,11 @@ func (a *Application) handlePost(w http.ResponseWriter, r *http.Request) {
 	}
 
 	origin := r.Header.Get("Origin")
-	if origin != "" && !a.deps.IngestOrigins.Allows(origin) {
+	if !a.deps.IngestOrigins.Allows(origin) {
 		w.WriteHeader(http.StatusForbidden)
 		return
 	}
-	if origin != "" {
-		setIngestCORSHeaders(w, origin)
-	}
+	setIngestCORSHeaders(w, origin)
 
 	if !isJSONContentType(r.Header.Get("Content-Type")) {
 		w.WriteHeader(http.StatusUnsupportedMediaType)

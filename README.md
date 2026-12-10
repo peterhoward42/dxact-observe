@@ -74,13 +74,19 @@ that must match the embedded binary still goes through Make, as above.
 Against a service that is already up:
 
 ```text
-make smoke-preflight BASE_URL=http://127.0.0.1:8080
-make smoke BASE_URL=http://127.0.0.1:8080
+make smoke-preflight BASE_URL=https://dxact-observe-git-….run.app
 ```
 
-`smoke-preflight` is GET-only. `smoke` also posts and checks persistence.
+`smoke-preflight` is GET and OPTIONS only. Use it against production or local
+services without writing events.
 
-To stage, boot a local process, run preflight, and stop it:
+To stage, boot a local process, and run full smoke (POST ingest and persistence):
+
+```text
+make smoke-local
+```
+
+For a local process with preflight only (Phase 5 gate):
 
 ```text
 make smoke-preflight-local

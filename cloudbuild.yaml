@@ -58,9 +58,11 @@ steps:
           echo "Skipping Cloud Run update (_SKIP_DEPLOY=true)."
           exit 0
         fi
+        # ^@^ tells gcloud to split env pairs on @ so commas inside
+        # OBSERVE_INGEST_ORIGINS are not treated as pair separators.
         gcloud run services update "${_SERVICE_NAME}" \
           --image="${_AR_HOSTNAME}/${_AR_PROJECT_ID}/${_AR_REPOSITORY}/${_REPO_NAME}/${_SERVICE_NAME}:${COMMIT_SHA}" \
-          --update-env-vars="OBSERVE_EVENTS_BUCKET=drawexact-telemetry-events,OBSERVE_INGEST_ORIGINS=https://drawexact.click,https://www.drawexact.click,https://app.drawexact.click" \
+          --update-env-vars="^@^OBSERVE_EVENTS_BUCKET=drawexact-telemetry-events@OBSERVE_INGEST_ORIGINS=https://drawexact.click,https://www.drawexact.click,https://app.drawexact.click" \
           --update-labels="managed-by=gcp-cloud-build-deploy-cloud-run,gcb-trigger-id=${_TRIGGER_ID},gcb-trigger-region=${LOCATION},commit-sha=${COMMIT_SHA},gcb-build-id=${BUILD_ID}" \
           --region="${_DEPLOY_REGION}" \
           --quiet

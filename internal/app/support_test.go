@@ -42,14 +42,14 @@ func (s failingStore) ObjectNames(
 	return nil, nil
 }
 
-func (s failingStore) Read(
+func (s failingStore) ReadMany(
 	ctx context.Context,
-	name string,
-) (event.Envelope, error) {
+	names []string,
+) ([]event.Envelope, error) {
 	if s.err != nil {
-		return event.Envelope{}, s.err
+		return nil, s.err
 	}
-	return event.Envelope{}, storage.ErrNotFound
+	return nil, nil
 }
 
 // newTestApp builds an Application for tests.

@@ -142,9 +142,9 @@ func (s readFailingStore) ObjectNames(
 	return []string{"events-v1/2026-11-24/a.json"}, nil
 }
 
-func (s readFailingStore) Read(
+func (s readFailingStore) ReadMany(
 	context.Context,
-	string,
-) (event.Envelope, error) {
-	return event.Envelope{}, s.err
+	[]string,
+) ([]event.Envelope, error) {
+	return nil, s.err
 }

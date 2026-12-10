@@ -12,4 +12,6 @@ type BlobBucket interface {
 	List(ctx context.Context, prefix string) ([]string, error)
 	// Read returns the object body, or ErrNotFound when it is missing.
 	Read(ctx context.Context, object string) ([]byte, error)
+	// ReadMany returns bodies in the same order as objects.
+	ReadMany(ctx context.Context, objects []string) ([][]byte, error)
 }

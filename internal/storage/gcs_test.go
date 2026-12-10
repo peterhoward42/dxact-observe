@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/google/uuid"
+	"github.com/peterhoward42/dxact-observe/internal/event"
 	"github.com/peterhoward42/dxact-observe/internal/storage"
 )
 
@@ -130,6 +131,46 @@ func TestGCSStoreReadReturnsValidatedEnvelope(t *testing.T) {
 	}
 	if got.Type != envelope.Type || got.ProxyUserID != envelope.ProxyUserID {
 		t.Fatalf("Read envelope: got %+v, want type/proxy match", got)
+	}
+}
+
+func TestGCSStoreReadManyPreservesRequestedOrder(t *testing.T) {
+	t.Parallel()
+
+	ids := []uuid.UUID{
+		uuid.MustParse("550e8400-e29b-41d4-a716-446655440000"),
+		uuid.MustParse("6ba7b810-9dad-11d1-80b4-00c04fd430c8"),
+	}
+	store := storage.NewGCSStore(
+		storage.NewMemoryBlobBucket(),
+		fixedIDs(t, ids...),
+	)
+	envelopes := []event.Envelope{validEnvelope(t), validEnvelope(t)}
+	envelopes[1].Time = mustParseTime(t, "2026-11-25T08:45:12.345Z")
+	for _, envelope := range envelopes {
+		if err := store.Save(context.Background(), envelope); err != nil {
+			t.Fatalf("Save: %v", err)
+		}
+	}
+	names := []string{
+		storage.BuildObjectName(envelopes[1].Time, ids[1]),
+		storage.BuildObjectName(envelopes[0].Time, ids[0]),
+	}
+
+	got, err := store.ReadMany(context.Background(), names)
+	if err != nil {
+		t.Fatalf("ReadMany: %v", err)
+	}
+	if len(got) != len(names) {
+		t.Fatalf("event count: got %d, want %d", len(got), len(names))
+	}
+	if !got[0].Time.Equal(envelopes[1].Time) ||
+		!got[1].Time.Equal(envelopes[0].Time) {
+		t.Fatalf(
+			"order: got [%s, %s], want requested order",
+			got[0].Time,
+			got[1].Time,
+		)
 	}
 }
 

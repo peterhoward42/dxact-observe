@@ -18,17 +18,18 @@ func (a *Application) LoadStoredEvents(
 	if err != nil {
 		return nil, fmt.Errorf("list stored objects: %w", err)
 	}
+	events, err := a.deps.Store.ReadMany(ctx, names)
+	if err != nil {
+		return nil, fmt.Errorf("read stored objects: %w", err)
+	}
+
 	type named struct {
 		name string
 		env  event.Envelope
 	}
-	items := make([]named, 0, len(names))
-	for _, name := range names {
-		env, err := a.deps.Store.Read(ctx, name)
-		if err != nil {
-			return nil, fmt.Errorf("read %s: %w", name, err)
-		}
-		items = append(items, named{name: name, env: env})
+	items := make([]named, len(names))
+	for i := range names {
+		items[i] = named{name: names[i], env: events[i]}
 	}
 	sort.Slice(items, func(i, j int) bool {
 		if items[i].env.Time.Equal(items[j].env.Time) {

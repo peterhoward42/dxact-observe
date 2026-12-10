@@ -117,3 +117,19 @@ func (m *MemoryStore) Read(
 	}
 	return envelope, nil
 }
+
+// ReadMany loads validated envelopes in request order.
+func (m *MemoryStore) ReadMany(
+	ctx context.Context,
+	names []string,
+) ([]event.Envelope, error) {
+	envelopes := make([]event.Envelope, len(names))
+	for i, name := range names {
+		envelope, err := m.Read(ctx, name)
+		if err != nil {
+			return nil, err
+		}
+		envelopes[i] = envelope
+	}
+	return envelopes, nil
+}

@@ -73,6 +73,22 @@ func (m *MemoryBlobBucket) Read(
 	return append([]byte(nil), body...), nil
 }
 
+// ReadMany returns copies of object bodies in request order.
+func (m *MemoryBlobBucket) ReadMany(
+	ctx context.Context,
+	objects []string,
+) ([][]byte, error) {
+	bodies := make([][]byte, len(objects))
+	for i, object := range objects {
+		body, err := m.Read(ctx, object)
+		if err != nil {
+			return nil, err
+		}
+		bodies[i] = body
+	}
+	return bodies, nil
+}
+
 // ReplaceBody overwrites an existing object for corrupt-body tests.
 func (m *MemoryBlobBucket) ReplaceBody(name string, body []byte) bool {
 	m.mu.Lock()

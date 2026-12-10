@@ -19,7 +19,7 @@ type Store interface {
 	Save(ctx context.Context, envelope event.Envelope) error
 	// ObjectNames returns every stored object name in lexicographical order.
 	ObjectNames(ctx context.Context) ([]string, error)
-	// Read loads one object and returns the validated envelope it contains.
-	// If the object does not exist, it returns ErrNotFound.
-	Read(ctx context.Context, name string) (event.Envelope, error)
+	// ReadMany loads objects concurrently when the implementation supports it
+	// and returns validated envelopes in the same order as names.
+	ReadMany(ctx context.Context, names []string) ([]event.Envelope, error)
 }

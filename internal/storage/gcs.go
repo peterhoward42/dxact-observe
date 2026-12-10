@@ -10,11 +10,14 @@ import (
 	"strings"
 
 	"cloud.google.com/go/storage"
+	"cloud.google.com/go/storage/transfermanager"
 	"github.com/google/uuid"
 	"github.com/peterhoward42/dxact-observe/internal/event"
 	"google.golang.org/api/googleapi"
 	"google.golang.org/api/iterator"
 )
+
+const gcsReadWorkers = 32
 
 // GCSStore stores validated envelopes as one GCS object each under
 // EventsObjectPrefix.
@@ -52,7 +55,11 @@ func OpenGCSBucket(
 	if err != nil {
 		return nil, fmt.Errorf("storage: create GCS client: %w", err)
 	}
-	return &gcsBlobBucket{handle: client.Bucket(bucketName)}, nil
+	return &gcsBlobBucket{
+		client:     client,
+		bucketName: bucketName,
+		handle:     client.Bucket(bucketName),
+	}, nil
 }
 
 // Save encodes envelope and creates a new object under BuildObjectName.
@@ -122,8 +129,34 @@ func (g *GCSStore) Read(
 	return envelope, nil
 }
 
+// ReadMany downloads and validates envelopes in request order.
+func (g *GCSStore) ReadMany(
+	ctx context.Context,
+	names []string,
+) ([]event.Envelope, error) {
+	bodies, err := g.bucket.ReadMany(ctx, names)
+	if err != nil {
+		return nil, err
+	}
+	envelopes := make([]event.Envelope, len(names))
+	for i, body := range bodies {
+		envelope, err := event.Parse(body)
+		if err != nil {
+			return nil, fmt.Errorf(
+				"decode stored object %s: %w",
+				names[i],
+				err,
+			)
+		}
+		envelopes[i] = envelope
+	}
+	return envelopes, nil
+}
+
 type gcsBlobBucket struct {
-	handle *storage.BucketHandle
+	client     *storage.Client
+	bucketName string
+	handle     *storage.BucketHandle
 }
 
 func (b *gcsBlobBucket) CreateExclusive(
@@ -184,6 +217,48 @@ func (b *gcsBlobBucket) Read(
 		return nil, fmt.Errorf("read GCS object %s: %w", object, err)
 	}
 	return body, nil
+}
+
+func (b *gcsBlobBucket) ReadMany(
+	ctx context.Context,
+	objects []string,
+) ([][]byte, error) {
+	if len(objects) == 0 {
+		return [][]byte{}, nil
+	}
+
+	downloader, err := transfermanager.NewDownloader(
+		b.client,
+		transfermanager.WithWorkers(gcsReadWorkers),
+	)
+	if err != nil {
+		return nil, fmt.Errorf("create GCS downloader: %w", err)
+	}
+
+	buffers := make([]*transfermanager.DownloadBuffer, len(objects))
+	for i, object := range objects {
+		buffers[i] = transfermanager.NewDownloadBuffer(nil)
+		if err := downloader.DownloadObject(
+			ctx,
+			&transfermanager.DownloadObjectInput{
+				Bucket:      b.bucketName,
+				Object:      object,
+				Destination: buffers[i],
+			},
+		); err != nil {
+			_, _ = downloader.WaitAndClose()
+			return nil, fmt.Errorf("queue GCS object %s: %w", object, err)
+		}
+	}
+	if _, err := downloader.WaitAndClose(); err != nil {
+		return nil, err
+	}
+
+	bodies := make([][]byte, len(buffers))
+	for i, buffer := range buffers {
+		bodies[i] = buffer.Bytes()
+	}
+	return bodies, nil
 }
 
 func isPreconditionFailed(err error) bool {
